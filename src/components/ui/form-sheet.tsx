@@ -189,10 +189,7 @@ export function FormSheet({
 						</>
 					}
 				/>
-				<div
-					ref={bodyRef}
-					className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-safe-6 md:px-6 md:pb-6"
-				>
+				<div ref={bodyRef} className="min-h-0 flex-1 scroll-y px-4 pt-4 pb-safe-6 md:px-6 md:pb-6">
 					{description ? <OverlayDescription className="mb-4">{description}</OverlayDescription> : null}
 					<FormError className="mb-4">{error}</FormError>
 					<form

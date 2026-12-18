@@ -153,6 +153,25 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	/* Thin scrollbars in the app's muted colour. */
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: color-mix(
+				in oklch,
+				var(--muted-foreground) 40%,
+				transparent
+			)
+			transparent;
+	}
+
+	/*
+	 * The page keeps its scrollbar's room whether or not it scrolls, so moving between a short and a
+	 * long screen, or opening a sheet (Base UI's scroll lock keeps this gutter), never shifts it sideways.
+	 */
+	html {
+		scrollbar-gutter: stable;
+	}
+
 	/* No rubber-band overscroll on iOS. */
 	html,
 	body {
@@ -170,6 +189,13 @@
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 	}
+}
+
+/* A sheet body that scrolls: like the page, its content keeps one width whether or not it overflows. */
+@utility scroll-y {
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-gutter: stable;
 }
 
 /* The one focus ring (DESIGN.md §Focus): 2px, offset 2px, keyboard only. */

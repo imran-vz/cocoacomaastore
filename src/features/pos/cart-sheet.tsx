@@ -181,7 +181,7 @@ export function CartSheet({
 											</div>
 										</div>
 
-										<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
+										<div className="min-h-0 flex-1 scroll-y px-4 pt-2 pb-4">
 											<div className="surface-card overflow-hidden">
 												<button
 													type="button"

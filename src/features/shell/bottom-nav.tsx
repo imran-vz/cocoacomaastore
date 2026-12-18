@@ -90,7 +90,7 @@ function MoreSheet({
 
 	return (
 		<OverlayRoot open={open} onOpenChange={onOpenChange}>
-			<OverlayContent shape="sheet" className="max-h-[85svh] overflow-y-auto bg-background pb-safe-3 md:hidden">
+			<OverlayContent shape="sheet" className="max-h-[85svh] scroll-y bg-background pb-safe-3 md:hidden">
 				<OverlayHeader title="More" className="sticky top-0 z-10 bg-background" />
 				<OverlayDescription className="sr-only">More destinations and account actions</OverlayDescription>
 				<div className="space-y-4 px-4">

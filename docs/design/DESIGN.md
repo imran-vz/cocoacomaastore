@@ -240,6 +240,11 @@ Add and edit forms (dessert, combo, manager, UPI account) use `FormSheet` (`src/
 - **Bottom-anchored bars:** the POS cart bar and the save bar sit directly above the tab bar (`bottom-above-nav`). An open cart sheet covers the tab bar.
 - **`md` and up:** admin keeps the sidebar. Its header holds the sidebar toggle and the route's breadcrumbs from md (no bare divider). The screen is named once: a last crumb equal to the page's h1 ("Orders") stays hidden while the h1 is on screen and fades in once it scrolls away; a leaf that differs ("Catalog › Desserts", "Insights › Day") always shows. Managers get their four tabs inline in the header (Sell, Orders, Stock, Catalog); Combos is reached from Catalog and Settings from the account menu.
 
+## Scrollbars
+
+- **Thin:** every scrollbar is thin, with a muted thumb on a clear track (`globals.css`).
+- **No sideways shift:** the page always keeps its scrollbar's gutter (`scrollbar-gutter: stable` on `html`), so a short screen, a long one and an open sheet line up. A sheet body that scrolls uses `scroll-y` for the same reason. Menus and selects don't: they open at the size they need.
+
 ## Spacing
 
 - **Gutters:** 16px on phones and 24px from `md`.
