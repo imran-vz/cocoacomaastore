@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { BrandLockup } from "@/components/ui/brand";
+import { FormError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useReactiveButton } from "@/components/ui/reactive-button";
@@ -28,6 +29,7 @@ export function SignInPage() {
 	const passwordID = useId();
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const [error, setError] = useState<string | null>(null);
 	const [signInButton, SignInButton] = useReactiveButton({
 		label: "Sign in",
 		loading: { label: "Signing in…" },
@@ -47,12 +49,13 @@ export function SignInPage() {
 	const handleSubmit = async (e: React.SubmitEvent) => {
 		e.preventDefault();
 		if (signInButton.isBusy) return;
+		setError(null);
 		const token = signInButton.setLoading();
 		const outcome = await authRequest(authClient.signIn.email({ email, password, rememberMe: true }));
 		if (!outcome.ok) {
-			signInButton.setError(authFailureMessage(outcome, "Sign-in isn't working right now. Try again shortly."), {
-				token,
-			});
+			if (signInButton.reset({ token })) {
+				setError(authFailureMessage(outcome, "Sign-in isn't working right now. Try again shortly."));
+			}
 			return;
 		}
 		setIsRedirecting(true);
@@ -104,6 +107,7 @@ export function SignInPage() {
 										className="md:h-11 md:text-base"
 									/>
 								</div>
+								<FormError>{error}</FormError>
 								<SignInButton type="submit" size="lg" className="mt-2 w-full md:h-11" />
 							</form>
 						</>

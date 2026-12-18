@@ -6,6 +6,7 @@ import * as React from "react";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, MoreMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FEEDBACK_MS } from "@/components/ui/feedback";
+import { FormError } from "@/components/ui/form-error";
 import { OverlayContent, OverlayDescription, OverlayHeader, OverlayRoot } from "@/components/ui/overlay";
 import { useReactiveButton } from "@/components/ui/reactive-button";
 import { type ActionResult, useRunAction } from "@/lib/action-result";
@@ -41,8 +42,8 @@ export function useFormSheet({ dirty, onSave }: FormState) {
  * component that keeps the form's values and calls `useFormSheet`; the sheet mounts them afresh on
  * every opening, so each opening starts from the saved values. It renders the `<form>` and runs
  * the save: `onSave` while the submit button shows "Saving…", then a failed result's `error`
- * flashed on the button, or, once the lists showing the change have refreshed, a success flash and
- * the sheet closing. `onDelete` adds a confirmed delete to the `⋯` menu.
+ * above the fields until the next save, or, once the lists showing the change have refreshed, a
+ * success flash and the sheet closing. `onDelete` adds a confirmed delete to the `⋯` menu.
  *
  * ```tsx
  * <FormSheet open={open} onOpenChange={setOpen} title="Edit dessert" submitLabel="Save" savedLabel="Updated"
@@ -100,6 +101,7 @@ export function FormSheet({
 		success: { label: savedLabel, duration: FEEDBACK_MS.beforeClose },
 	});
 	const [confirm, setConfirm] = React.useState<"discard" | "delete" | null>(null);
+	const [error, setError] = React.useState<string | null>(null);
 	const [opening, setOpening] = React.useState(0);
 	const [wasOpen, setWasOpen] = React.useState(open);
 	if (open !== wasOpen) {
@@ -107,6 +109,7 @@ export function FormSheet({
 		if (open) {
 			setOpening(opening + 1);
 			setDirty(false);
+			setError(null);
 		} else {
 			setConfirm(null);
 		}
@@ -130,10 +133,11 @@ export function FormSheet({
 	const save = async () => {
 		const onSave = saveRef.current;
 		if (!onSave || controls.status === "loading" || controls.status === "success") return;
+		setError(null);
 		const token = controls.setLoading();
 		const result = await runAction(onSave(), { fallback: SAVE_FAILED });
 		if (!result.ok) {
-			controls.setError(result.error, { token });
+			if (controls.reset({ token })) setError(result.error);
 			return;
 		}
 		controls.setSuccess(undefined, { token, onComplete: () => onOpenChange(false) });
@@ -190,6 +194,7 @@ export function FormSheet({
 					className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-safe-6 md:px-6 md:pb-6"
 				>
 					{description ? <OverlayDescription className="mb-4">{description}</OverlayDescription> : null}
+					<FormError className="mb-4">{error}</FormError>
 					<form
 						id={formId}
 						onSubmit={(event) => {

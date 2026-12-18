@@ -46,7 +46,9 @@ export function usePosCart(stock: StoredCount, refreshStock: () => unknown) {
 		loading: { label: "Saving order…" },
 		success: { duration: FEEDBACK_MS.inline },
 	});
-	const { setLoading, setSuccess, setError, reset } = saveControls;
+	const { setLoading, setSuccess, reset } = saveControls;
+	// Why the last save failed, shown above the save button until the next save or cart change.
+	const [failure, setFailure] = useState<{ error: string; version: number } | null>(null);
 	const [submit] = useState(() =>
 		createOrderSubmitter((input) =>
 			runAction(createOrder(input), {
@@ -76,11 +78,12 @@ export function usePosCart(stock: StoredCount, refreshStock: () => unknown) {
 		const sending = submit(draft);
 		if (!sending) return false;
 		const sentAtVersion = version;
+		setFailure(null);
 		const token = setLoading();
 
 		const result = await sending;
 		if (!result.ok) {
-			setError(result.error, { token });
+			if (reset({ token })) setFailure({ error: result.error, version: sentAtVersion });
 			// A refused save usually means another till sold the stock first, so the counts are reloaded.
 			void refreshStock();
 			return false;
@@ -110,7 +113,7 @@ export function usePosCart(stock: StoredCount, refreshStock: () => unknown) {
 		version,
 		submit,
 		setLoading,
-		setError,
+		reset,
 		setSuccess,
 		refreshStock,
 	]);
@@ -154,6 +157,7 @@ export function usePosCart(stock: StoredCount, refreshStock: () => unknown) {
 		setDeliveryCost,
 		SaveButton,
 		save,
+		saveError: failure?.version === version ? failure.error : null,
 		quantityOf: (tile: TileKey) => quantityByTile.get(tile) ?? 0,
 		remainingOf: (dessert: { id: number; hasUnlimitedStock: boolean }) => remainingStock(lines, dessert, stock),
 		canAddOne: (line: CartLine) => canAddOne(lines, line, stock),

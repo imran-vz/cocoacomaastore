@@ -3,6 +3,7 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -174,6 +175,7 @@ export function CartFooter({
 	return (
 		<div className={cn("shrink-0 space-y-3 border-t", className)}>
 			{cart.lines.length > 0 && <CartCopyActions cart={cart} upiAccounts={upiAccounts} density={density} />}
+			<FormError>{cart.saveError}</FormError>
 			<SaveButton
 				onClick={onSave}
 				disabled={cart.lines.length === 0}

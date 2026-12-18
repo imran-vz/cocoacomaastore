@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import { FormError } from "@/components/ui/form-error";
 import { useReactiveButton } from "@/components/ui/reactive-button";
 import { authClient, authFailureMessage, authRequest } from "@/features/access/auth-client";
 import { PASSWORD_HINT, PASSWORD_LENGTH, passwordSchema } from "@/features/access/password";
@@ -15,6 +16,7 @@ export function ChangePasswordForm() {
 	const [currentPassword, setCurrentPassword] = useState("");
 	const [newPassword, setNewPassword] = useState("");
 	const [confirmPassword, setConfirmPassword] = useState("");
+	const [error, setError] = useState<string | null>(null);
 	const [passwordButton, SaveButton] = useReactiveButton({
 		label: "Change password",
 		loading: { label: "Changing password…" },
@@ -27,20 +29,21 @@ export function ChangePasswordForm() {
 
 		const invalidPassword = passwordSchema.safeParse(newPassword).error?.issues[0]?.message;
 		if (invalidPassword) {
-			passwordButton.setError(invalidPassword);
+			setError(invalidPassword);
 			return;
 		}
 		if (currentPassword === newPassword) {
-			passwordButton.setError("New password must be different from current password");
+			setError("New password must be different from current password");
 			return;
 		}
 
+		setError(null);
 		const token = passwordButton.setLoading();
 		const outcome = await authRequest(
 			authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true }),
 		);
 		if (!outcome.ok) {
-			passwordButton.setError(authFailureMessage(outcome, "Failed to change password"), { token });
+			if (passwordButton.reset({ token })) setError(authFailureMessage(outcome, "Failed to change password"));
 			return;
 		}
 		if (passwordButton.setSuccess(undefined, { token })) {
@@ -82,6 +85,7 @@ export function ChangePasswordForm() {
 				hintTone="error"
 			/>
 
+			<FormError>{error}</FormError>
 			<SaveButton
 				type="submit"
 				size="lg"

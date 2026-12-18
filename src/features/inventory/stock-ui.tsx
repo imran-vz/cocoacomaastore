@@ -11,7 +11,10 @@ import type { StockCount } from "@/features/inventory/use-stock-count";
 import { formatCount, UNIT } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** The bottom save bar for stock edits: shown while counts are changed and while a save is giving feedback. */
+/**
+ * The bottom save bar for stock edits: shown while counts are changed, while a save is giving
+ * feedback, and while a failed save's reason is up.
+ */
 export function StockSaveBar({ stock }: { stock: StockCount }) {
 	const [controls, SaveButton] = useReactiveButton({ label: "Save stock", loading: { label: "Saving…" } });
 	const { reset } = controls;
@@ -25,13 +28,13 @@ export function StockSaveBar({ stock }: { stock: StockCount }) {
 		const token = controls.setLoading();
 		const result = await stock.save();
 		if (result.ok) controls.setSuccess(`Saved ${formatCount(result.data, UNIT.item)}`, { token });
-		else controls.setError(result.error, { token });
+		else controls.reset({ token });
 	};
 
-	const open = stock.hasChanges || controls.status !== "idle";
+	const open = stock.hasChanges || controls.status !== "idle" || stock.error !== null;
 	const message = stock.hasChanges
 		? formatCount(stock.changedIds.size, UNIT.change)
-		: controls.status === "error"
+		: stock.error !== null
 			? "Stock not saved"
 			: controls.status === "success"
 				? "Stock saved"
@@ -41,8 +44,9 @@ export function StockSaveBar({ stock }: { stock: StockCount }) {
 		<SaveBar
 			open={open}
 			message={message}
-			onDiscard={stock.hasChanges ? stock.discard : undefined}
+			onDiscard={stock.hasChanges || stock.error !== null ? stock.discard : undefined}
 			busy={stock.isSaving}
+			error={stock.error}
 		>
 			<SaveButton onClick={save} disabled={!stock.hasChanges} />
 		</SaveBar>

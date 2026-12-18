@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { OverlayClose, OverlayContent, OverlayDescription, OverlayRoot, OverlayTitle } from "@/components/ui/overlay";
 import { Spinner } from "@/components/ui/spinner";
 import { ACTION_FAILED, type ActionResult } from "@/lib/action-result";
@@ -79,11 +79,7 @@ export function ConfirmSheet({
 					{description ? <OverlayDescription>{description}</OverlayDescription> : null}
 				</div>
 				{children ? <div className="px-4 pb-4 md:px-6">{children}</div> : null}
-				{error ? (
-					<p role="alert" className="px-4 pb-3 text-sm font-medium text-destructive md:px-6">
-						{error}
-					</p>
-				) : null}
+				<FormError className="px-4 pb-3 md:px-6">{error}</FormError>
 				<div className="flex flex-col gap-2 px-4 md:flex-row-reverse md:justify-start md:px-6 md:pb-6">
 					<Button
 						variant="destructive-solid"

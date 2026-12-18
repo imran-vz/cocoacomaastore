@@ -87,10 +87,13 @@ function ReactiveButtonView({
 	align = "center",
 	...props
 }: ReactiveButtonViewProps & { state: FeedbackState; config: ReactiveButtonConfig }) {
+	// The states share one grid cell, so the button keeps the width of its widest label. The cell
+	// never grows past the button, which never grows past its container: a label too long for the
+	// space it has (a dessert's name in a success label) ends in an ellipsis instead of spilling out.
 	const content = (
 		<span
 			className={cn(
-				"pointer-events-none inline-grid",
+				"pointer-events-none inline-grid min-w-0 max-w-full grid-cols-[minmax(0,auto)]",
 				align === "start" ? "items-center justify-items-start [gap:inherit]" : "place-items-center",
 			)}
 		>
@@ -103,7 +106,7 @@ function ReactiveButtonView({
 						key={slot}
 						aria-hidden={!isActive}
 						className={cn(
-							"col-start-1 row-start-1 inline-flex items-center",
+							"col-start-1 row-start-1 inline-flex min-w-0 max-w-full items-center",
 							align === "start" ? "justify-start [gap:inherit]" : "justify-center gap-1.5",
 						)}
 						initial={false}
@@ -115,7 +118,7 @@ function ReactiveButtonView({
 						transition={tweenFast}
 					>
 						{Icon ? <Icon /> : null}
-						{label}
+						{label == null || label === "" ? null : <span className="min-w-0 truncate">{label}</span>}
 					</motion.span>
 				);
 			})}
@@ -141,7 +144,7 @@ function ReactiveButtonView({
 			{...props}
 			variant={variant}
 			size={size}
-			className={className}
+			className={cn("max-w-full", className)}
 			disabled={isDisabled}
 			busy={busy}
 			feedback={feedback}

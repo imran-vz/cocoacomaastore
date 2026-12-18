@@ -224,7 +224,7 @@ export function UnavailableDessertTile({
 		if (restockButton.status !== "idle") return;
 		const token = restockButton.setLoading();
 		const result = await runAction(restockDessert(dessert.id), { refetch: "background" });
-		if (result.ok) restockButton.setSuccess(`${dessert.name} marked available`, { token });
+		if (result.ok) restockButton.setSuccess(undefined, { token, announcement: `${dessert.name} marked available` });
 		else restockButton.setError(undefined, { token });
 	};
 
