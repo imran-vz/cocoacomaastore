@@ -22,13 +22,14 @@ import {
 	SidebarRail,
 	useSidebar,
 } from "@/components/ui/sidebar";
-import { AREA_LABEL, homeOf, type StaffUser } from "@/features/access/area";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AREA_LABEL, type Area, homeOf, type StaffUser } from "@/features/access/area";
 import { AccountMenu, UserAvatar } from "@/features/shell/account-menu";
 import { isLinkActive, sidebarFor } from "@/features/shell/routes";
 import { BRAND_NAME } from "@/lib/brand";
 
 /** The admin's navigation from md up; below md the admin uses the top bar and tab bar. */
-export function AppSidebar({ user }: { user: StaffUser }) {
+export function AppSidebar({ area, user }: { area: Area; user: StaffUser | null }) {
 	return (
 		<Sidebar>
 			<SidebarHeader>
@@ -38,13 +39,13 @@ export function AppSidebar({ user }: { user: StaffUser }) {
 							size="lg"
 							tooltip={BRAND_NAME}
 							render={
-								<Link href={homeOf(user.area)}>
+								<Link href={homeOf(area)}>
 									<span className="flex size-8 shrink-0 items-center justify-center">
 										<BrandLogo size={32} />
 									</span>
 									<span className="grid flex-1 text-left leading-tight">
 										<BrandWordmark className="truncate text-[15px]" />
-										<span className="truncate text-xs text-muted-foreground">{AREA_LABEL[user.area]}</span>
+										<span className="truncate text-xs text-muted-foreground">{AREA_LABEL[area]}</span>
 									</span>
 								</Link>
 							}
@@ -53,17 +54,15 @@ export function AppSidebar({ user }: { user: StaffUser }) {
 				</SidebarMenu>
 			</SidebarHeader>
 			<SidebarContent>
-				<SidebarNav user={user} />
+				<SidebarNav area={area} />
 			</SidebarContent>
-			<SidebarFooter>
-				<SidebarAccount user={user} />
-			</SidebarFooter>
+			<SidebarFooter>{user ? <SidebarAccount user={user} /> : <SidebarAccountPlaceholder />}</SidebarFooter>
 			<SidebarRail />
 		</Sidebar>
 	);
 }
 
-function SidebarNav({ user }: { user: StaffUser }) {
+function SidebarNav({ area }: { area: Area }) {
 	const pathname = usePathname();
 	const { state } = useSidebar();
 
@@ -71,7 +70,7 @@ function SidebarNav({ user }: { user: StaffUser }) {
 		<SidebarGroup>
 			<SidebarGroupContent className="flex flex-col gap-2">
 				<SidebarMenu className="gap-0.5">
-					{sidebarFor(user.area).map((item) => {
+					{sidebarFor(area).map((item) => {
 						const activeChild = item.items.some((child) => isLinkActive(child, pathname));
 						// A section highlights itself only when none of its visible children carries the highlight.
 						const isActive =
@@ -146,6 +145,22 @@ function SidebarAccount({ user }: { user: StaffUser }) {
 						<AccountMenu user={user} variant="dropdown" />
 					</DropdownMenuContent>
 				</DropdownMenu>
+			</SidebarMenuItem>
+		</SidebarMenu>
+	);
+}
+
+function SidebarAccountPlaceholder() {
+	return (
+		<SidebarMenu aria-hidden="true">
+			<SidebarMenuItem>
+				<SidebarMenuButton size="lg" disabled>
+					<UserAvatar user={null} />
+					<div className="grid flex-1 gap-1.5">
+						<Skeleton className="h-3.5 w-24" />
+						<Skeleton className="h-3 w-12" />
+					</div>
+				</SidebarMenuButton>
 			</SidebarMenuItem>
 		</SidebarMenu>
 	);

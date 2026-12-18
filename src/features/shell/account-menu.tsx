@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { FEEDBACK_MS } from "@/components/ui/feedback";
 import { useReactiveButton } from "@/components/ui/reactive-button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AREA_LABEL, LOGIN_PATH, type StaffUser } from "@/features/access/area";
 import { authClient, authRequest } from "@/features/access/auth-client";
 import { refreshAllData } from "@/features/shell/actions";
@@ -15,7 +16,9 @@ import { useRunAction } from "@/lib/action-result";
 import { formatInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export function UserAvatar({ user, size = "sm" }: { user: StaffUser; size?: "sm" | "lg" }) {
+/** `user` is null while the session is still being read: a placeholder of the same size. */
+export function UserAvatar({ user, size = "sm" }: { user: StaffUser | null; size?: "sm" | "lg" }) {
+	if (!user) return <Skeleton className={cn("shrink-0 rounded-full", size === "lg" ? "size-10" : "size-8")} />;
 	return (
 		<Avatar size={size === "lg" ? "lg" : "default"}>
 			<AvatarFallback className="bg-primary/10 font-semibold text-primary">{formatInitials(user.name)}</AvatarFallback>

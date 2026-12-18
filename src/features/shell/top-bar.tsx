@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { homeOf, type StaffUser } from "@/features/access/area";
+import { type Area, homeOf, type StaffUser } from "@/features/access/area";
 import { AccountMenu, UserAvatar } from "@/features/shell/account-menu";
 import { type Crumb, isLinkActive, type RouteInfo, routeInfo, tabsFor } from "@/features/shell/routes";
 import { usePageHeadingVisible, usePageScrolled } from "@/features/shell/use-page-chrome";
@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
  * From md, the `tabs` layout keeps the same bar with the primary destinations and the account
  * menu; the `sidebar` layout gets a header with the sidebar toggle and breadcrumbs.
  */
-export function TopBar({ user, layout }: { user: StaffUser; layout: "sidebar" | "tabs" }) {
+export function TopBar({ area, user, layout }: { area: Area; user: StaffUser | null; layout: "sidebar" | "tabs" }) {
 	const pathname = usePathname();
 	const route = routeInfo(pathname);
 	const headingVisible = usePageHeadingVisible(pathname);
@@ -53,21 +53,27 @@ export function TopBar({ user, layout }: { user: StaffUser; layout: "sidebar" | 
 				)}
 			>
 				<div className="mx-auto flex h-(--bar-height) max-w-(--shell-column) items-center gap-1 px-2 md:gap-6 md:px-6">
-					<MobileTitle area={user.area} route={route} showTitle={showTitle} withWordmark={layout === "tabs"} />
+					<MobileTitle area={area} route={route} showTitle={showTitle} withWordmark={layout === "tabs"} />
 					{layout === "tabs" ? (
 						<>
-							<DesktopTabs user={user} pathname={pathname} />
-							<DropdownMenu>
-								<DropdownMenuTrigger
-									aria-label="Account menu"
-									className="hidden size-10 shrink-0 items-center justify-center rounded-full hover:bg-muted md:inline-flex"
-								>
-									<UserAvatar user={user} />
-								</DropdownMenuTrigger>
-								<DropdownMenuContent align="end" className="w-64">
-									<AccountMenu user={user} variant="dropdown" />
-								</DropdownMenuContent>
-							</DropdownMenu>
+							<DesktopTabs area={area} pathname={pathname} />
+							{user ? (
+								<DropdownMenu>
+									<DropdownMenuTrigger
+										aria-label="Account menu"
+										className={cn(ACCOUNT_SLOT, "rounded-full hover:bg-muted")}
+									>
+										<UserAvatar user={user} />
+									</DropdownMenuTrigger>
+									<DropdownMenuContent align="end" className="w-64">
+										<AccountMenu user={user} variant="dropdown" />
+									</DropdownMenuContent>
+								</DropdownMenu>
+							) : (
+								<span aria-hidden="true" className={ACCOUNT_SLOT}>
+									<UserAvatar user={null} />
+								</span>
+							)}
 						</>
 					) : null}
 				</div>
@@ -97,7 +103,7 @@ function MobileTitle({
 	showTitle,
 	withWordmark,
 }: {
-	area: StaffUser["area"];
+	area: Area;
 	route: RouteInfo;
 	showTitle: boolean;
 	withWordmark: boolean;
@@ -151,11 +157,13 @@ function MobileTitle({
 	);
 }
 
-function DesktopTabs({ user, pathname }: { user: StaffUser; pathname: string }) {
+const ACCOUNT_SLOT = "hidden size-10 shrink-0 items-center justify-center md:inline-flex";
+
+function DesktopTabs({ area, pathname }: { area: Area; pathname: string }) {
 	return (
 		<nav aria-label="Primary" className="hidden min-w-0 flex-1 md:block">
 			<ul className="flex items-center gap-1">
-				{tabsFor(user.area).map((tab) => {
+				{tabsFor(area).map((tab) => {
 					const active = isLinkActive(tab, pathname);
 					return (
 						<li key={tab.href}>

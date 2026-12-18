@@ -6,5 +6,16 @@
 		"trigger.config.ts",
 		"scripts/*.ts"
 	],
-	"ignoreDependencies": ["shadcn", "@trigger.dev/build"]
+	"ignoreDependencies": [
+		"shadcn",
+		"@trigger.dev/build"
+	],
+	"ignoreExports": [
+		{
+			"file": "src/app/**/{page,layout,default}.tsx",
+			"exports": [
+				"instant"
+			]
+		}
+	]
 }

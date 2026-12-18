@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { OverlayContent, OverlayDescription, OverlayHeader, OverlayRoot } from "@/components/ui/overlay";
-import type { StaffUser } from "@/features/access/area";
+import type { Area, StaffUser } from "@/features/access/area";
 import { AccountMenu, SheetLinkRow, UserSummary } from "@/features/shell/account-menu";
 import { activeTabHref, isLinkActive, moreLinksFor, tabsFor } from "@/features/shell/routes";
 import { cn } from "@/lib/utils";
@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils";
  * Mobile tab bar (< md), the same for both areas. Its height is published as
  * `--bottom-nav-height` by the shell so the POS cart bar and the SaveBar sit directly above it.
  */
-export function BottomNav({ user }: { user: StaffUser }) {
+export function BottomNav({ area, user }: { area: Area; user: StaffUser | null }) {
 	const pathname = usePathname();
 	const [moreOpen, setMoreOpen] = useState(false);
-	const active = activeTabHref(user.area, pathname);
+	const active = activeTabHref(area, pathname);
 
 	return (
 		<>
@@ -28,7 +28,7 @@ export function BottomNav({ user }: { user: StaffUser }) {
 				className="fixed inset-x-0 bottom-0 z-bar border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
 			>
 				<ul className="mx-auto flex h-(--bar-height) max-w-lg items-stretch">
-					{tabsFor(user.area).map((tab) => (
+					{tabsFor(area).map((tab) => (
 						<li key={tab.href} className="flex-1">
 							<Link href={tab.href} aria-current={active === tab.href ? "page" : undefined} className={tabClass}>
 								<TabContent icon={tab.icon} label={tab.label} active={active === tab.href} />
@@ -48,7 +48,7 @@ export function BottomNav({ user }: { user: StaffUser }) {
 					</li>
 				</ul>
 			</nav>
-			<MoreSheet user={user} open={moreOpen} onOpenChange={setMoreOpen} />
+			<MoreSheet area={area} user={user} open={moreOpen} onOpenChange={setMoreOpen} />
 		</>
 	);
 }
@@ -72,17 +72,20 @@ function TabContent({ icon: TabIcon, label, active }: { icon: LucideIcon; label:
 	);
 }
 
+/** `user` is null while the session is still being read: the links work, the account section waits. */
 function MoreSheet({
+	area,
 	user,
 	open,
 	onOpenChange,
 }: {
-	user: StaffUser;
+	area: Area;
+	user: StaffUser | null;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
 	const pathname = usePathname();
-	const links = moreLinksFor(user.area);
+	const links = moreLinksFor(area);
 	const close = () => onOpenChange(false);
 
 	return (
@@ -91,9 +94,11 @@ function MoreSheet({
 				<OverlayHeader title="More" className="sticky top-0 z-10 bg-background" />
 				<OverlayDescription className="sr-only">More destinations and account actions</OverlayDescription>
 				<div className="space-y-4 px-4">
-					<div className="surface-card px-4 py-3">
-						<UserSummary user={user} />
-					</div>
+					{user ? (
+						<div className="surface-card px-4 py-3">
+							<UserSummary user={user} />
+						</div>
+					) : null}
 					{links.length > 0 ? (
 						<nav aria-label="More" className="surface-card overflow-hidden">
 							<ul className="divide-y">
@@ -105,7 +110,7 @@ function MoreSheet({
 							</ul>
 						</nav>
 					) : null}
-					<AccountMenu user={user} variant="sheet" onNavigate={close} />
+					{user ? <AccountMenu user={user} variant="sheet" onNavigate={close} /> : null}
 				</div>
 			</OverlayContent>
 		</OverlayRoot>
