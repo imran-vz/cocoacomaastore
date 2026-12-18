@@ -1,19 +1,12 @@
 import type * as React from "react";
 import { Skeleton, skeletonSlots } from "@/components/ui/skeleton";
 import { Stat, StatGrid, statGridClass } from "@/components/ui/stat";
-import type { Totals } from "@/features/insights/shapes";
 import { formatPercent, formatSigned } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Grid columns for a lead figure plus `count` supporting figures; `long` figures stack on phones. */
 function kpiColumns(count: number, long: boolean) {
 	if (long) return count === 3 ? "grid-cols-1 @md:grid-cols-3" : "grid-cols-1 @md:grid-cols-2";
 	return count === 3 ? "grid-cols-3 @3xl:grid-cols-5" : "grid-cols-2 @3xl:grid-cols-4";
-}
-
-/** Revenue per order, or 0 without orders. */
-export function averageOrderValue({ revenue, orders }: Totals): number {
-	return orders > 0 ? revenue / orders : 0;
 }
 
 export type KpiFigure = {
@@ -111,7 +104,6 @@ export function KpiDelta({
 	);
 }
 
-/** Loading placeholder with the same shape as `KpiSummary` (for route skeletons). */
 export function KpiSummarySkeleton({ figures = 3, className }: { figures?: 2 | 3; className?: string }) {
 	const columns = kpiColumns(figures, false);
 	return (

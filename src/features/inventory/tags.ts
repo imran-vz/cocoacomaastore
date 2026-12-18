@@ -1,3 +1,4 @@
+import { DESSERT_TAGS } from "@/features/catalog/tags";
 import { CacheTag } from "@/lib/cache-tags";
 import type { DayKey } from "@/lib/shop-calendar";
 
@@ -13,7 +14,11 @@ export function dayInventoryTags(day: DayKey) {
 	return [CacheTag.inventory, inventoryDayTag(day)];
 }
 
-/** What a change to one shop day's stock refreshes. */
+/** Tags of a day's stock listed by dessert (`readDayStock`, `readStockChanges`), which show dessert names. */
+export function dayStockListTags(day: DayKey) {
+	return [...dayInventoryTags(day), ...DESSERT_TAGS];
+}
+
 export function stockChangeTags(day: DayKey) {
 	return [inventoryDayTag(day)];
 }

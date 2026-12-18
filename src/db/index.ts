@@ -20,8 +20,6 @@ export const db = drizzle(client, {
 
 export type AppDatabase = typeof db;
 
-/** The handle a `db.transaction` callback receives. */
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** The database or a transaction on it, for reads that run in either. */
 export type Queryable = AppDatabase | Transaction;

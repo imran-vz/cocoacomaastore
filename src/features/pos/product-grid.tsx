@@ -6,7 +6,8 @@ import { useState } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { ComboWithDetails, Dessert } from "@/features/catalog/queries";
 import { isDessertOnSale } from "@/features/catalog/rules";
-import { isInStock, type StockCounts, type TileKey } from "@/features/pos/cart";
+import type { StoredCount } from "@/features/inventory/shapes";
+import { comboTile, dessertTile, isInStock, type TileKey } from "@/features/pos/cart";
 import { TILE_GRID_CLASS } from "@/features/pos/layout";
 import { ComboTile, DessertTile, UnavailableDessertTile } from "@/features/pos/product-tiles";
 import type { PosCart } from "@/features/pos/use-pos-cart";
@@ -34,7 +35,7 @@ export function ProductGrid({
 	desserts: readonly Dessert[];
 	/** Combos on sale. */
 	combos: readonly ComboWithDetails[];
-	stock: StockCounts;
+	stock: StoredCount;
 	cart: PosCart;
 	searchQuery: string;
 }) {
@@ -70,22 +71,22 @@ export function ProductGrid({
 					<div className={TILE_GRID_CLASS}>
 						<AnimatePresence mode="popLayout">
 							{shownCombos.map((combo) => (
-								<motion.div key={`combo-${combo.id}`} {...TILE_MOTION}>
+								<motion.div key={comboTile(combo.id)} {...TILE_MOTION}>
 									<ComboTile
 										combo={combo}
-										inCart={cart.quantityOf(`combo:${combo.id}`)}
-										rejectedAt={rejectedAt(`combo:${combo.id}`)}
+										inCart={cart.quantityOf(comboTile(combo.id))}
+										rejectedAt={rejectedAt(comboTile(combo.id))}
 										onAdd={() => cart.addCombo(combo)}
 									/>
 								</motion.div>
 							))}
 							{onSale.map((dessert) => (
-								<motion.div key={`dessert-${dessert.id}`} {...TILE_MOTION}>
+								<motion.div key={dessertTile(dessert.id)} {...TILE_MOTION}>
 									<DessertTile
 										dessert={dessert}
 										left={cart.remainingOf(dessert)}
-										inCart={cart.quantityOf(`dessert:${dessert.id}`)}
-										rejectedAt={rejectedAt(`dessert:${dessert.id}`)}
+										inCart={cart.quantityOf(dessertTile(dessert.id))}
+										rejectedAt={rejectedAt(dessertTile(dessert.id))}
 										onAdd={() => cart.addDessert(dessert)}
 									/>
 								</motion.div>

@@ -2,6 +2,9 @@ import crypto from "node:crypto";
 import { relations, sql } from "drizzle-orm";
 import { boolean, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/pg-core";
 
+/** The unique index that keeps undeleted dessert names distinct, ignoring case. */
+export const DESSERT_NAME_UNIQUE = "desserts_name_unique_active";
+
 export const dessertsTable = pgTable(
 	"desserts",
 	{
@@ -24,7 +27,7 @@ export const dessertsTable = pgTable(
 		index("desserts_sequence_idx").on(table.sequence),
 		index("desserts_kind_idx").on(table.kind),
 		index("desserts_active_idx").on(table.isDeleted, table.enabled, table.sequence),
-		uniqueIndex("desserts_name_unique_active").on(sql`LOWER(${table.name})`).where(sql`"isDeleted" = false`),
+		uniqueIndex(DESSERT_NAME_UNIQUE).on(sql`LOWER(${table.name})`).where(sql`"isDeleted" = false`),
 	],
 );
 

@@ -1,11 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-	ONE_TIME_BOOTSTRAP_ENVIRONMENT_NAMES,
-	SHARED_DATABASE_ACKNOWLEDGEMENT,
-} from "@/features/staff/bootstrap/bootstrap";
-import { ORDER_COLUMNS_ACKNOWLEDGEMENT } from "../../scripts/order-columns-cutover";
+import { ONE_TIME_BOOTSTRAP_ENVIRONMENT_NAMES } from "@/features/staff/bootstrap/bootstrap";
 
 const ROOT = process.cwd();
 /** Set by Node, Next.js and the shell themselves. */
@@ -14,8 +10,6 @@ const PROVIDED_BY_RUNTIME = new Set(["NODE_ENV", "BASH_SOURCE", "TMPDIR"]);
 const READ_BY_LIBRARIES = new Set(["BETTER_AUTH_SECRET"]);
 /** Read only by the integration test runner, which documents it in its own error message. */
 const TEST_ONLY = new Set(["TEST_DATABASE_URL"]);
-/** String values in code that look like variable names but are typed by operators instead. */
-const NOT_VARIABLES = new Set([SHARED_DATABASE_ACKNOWLEDGEMENT, ORDER_COLUMNS_ACKNOWLEDGEMENT]);
 
 const NAME = "[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+";
 
@@ -31,17 +25,9 @@ function files(dir: string, pattern: RegExp): string[] {
 	});
 }
 
-/**
- * Variables TypeScript reads: `process.env.NAME` and `env.NAME`, plus every name-shaped string,
- * which is how code that reads `env[name]` spells its names.
- */
+/** Variables TypeScript reads by name: `process.env.NAME` and `env.NAME`. */
 function namesReadByTypeScript(source: string): string[] {
-	return [
-		...[...source.matchAll(new RegExp(`\\benv(?:ironment)?\\.(${NAME})\\b`, "g"))].map((match) => match[1]),
-		...[...source.matchAll(new RegExp(`["'](${NAME})["']`, "g"))]
-			.map((match) => match[1])
-			.filter((name) => !NOT_VARIABLES.has(name)),
-	];
+	return [...source.matchAll(new RegExp(`\\benv(?:ironment)?\\.(${NAME})\\b`, "g"))].map((match) => match[1]);
 }
 
 /** Variables a shell script reads without setting them itself. */
@@ -61,6 +47,8 @@ function namesReadByCode(): Set<string> {
 	];
 	return new Set([
 		...typeScript.flatMap((file) => namesReadByTypeScript(read(file))),
+		// The bootstrap reads its variables as `env[name]`, from this list.
+		...ONE_TIME_BOOTSTRAP_ENVIRONMENT_NAMES,
 		...files("scripts", /\.sh$/).flatMap((file) => namesReadByShell(read(file))),
 	]);
 }

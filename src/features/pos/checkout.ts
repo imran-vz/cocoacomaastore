@@ -1,25 +1,25 @@
-import { BRAND_NAME } from "@/components/ui/brand";
-import { type CreateOrderAck, type CreateOrderInput, serializeOrderSubmission } from "@/features/orders/contract";
-import { type CartLine, lineTotalCents, orderRequestLines } from "@/features/pos/cart";
+import {
+	type CreateOrderAck,
+	type CreateOrderInput,
+	lineTotalCents,
+	orderTotalCents,
+	serializeOrderSubmission,
+} from "@/features/orders/contract";
+import { type CartLine, orderRequestLines } from "@/features/pos/cart";
 import type { ActionResult } from "@/lib/action-result";
+import { BRAND_NAME } from "@/lib/brand";
 import { capitalizeWords, formatINR } from "@/lib/format";
 import { centsToDecimal, rupees, typedAmountCents } from "@/lib/money";
 
-/** The delivery fee field in paise: empty is no fee, and null means it holds no rupee amount. */
+/** The delivery fee field in paise: null means it holds no rupee amount. */
 export function deliveryFeeCents(field: string): number | null {
 	return field.trim() === "" ? 0 : typedAmountCents(field);
-}
-
-/** What the customer pays in paise: the lines, plus the delivery fee. */
-export function orderTotalCents(lines: readonly CartLine[], deliveryCents: number): number {
-	return lines.reduce((sum, line) => sum + lineTotalCents(line), deliveryCents);
 }
 
 /** What the cashier has entered for the order being saved. */
 export type OrderDraft = {
 	lines: readonly CartLine[];
 	customerName: string;
-	/** The delivery fee field as typed. */
 	deliveryCost: string;
 	intentVersion: number;
 };
@@ -30,10 +30,7 @@ export type OrderDraft = {
  * request or a new order gets a new id. Returns null without sending when the cart is empty or a save is
  * already in flight. `saveOrder` answers every save, a failed one included; it never rejects.
  */
-export function createOrderSubmitter(
-	saveOrder: (input: CreateOrderInput) => Promise<ActionResult<CreateOrderAck>>,
-	newSubmissionId = () => globalThis.crypto.randomUUID(),
-) {
+export function createOrderSubmitter(saveOrder: (input: CreateOrderInput) => Promise<ActionResult<CreateOrderAck>>) {
 	let pending: { fingerprint: string; intentVersion: number; submissionId: string } | null = null;
 	let inFlight = false;
 
@@ -49,7 +46,7 @@ export function createOrderSubmitter(
 		};
 		const fingerprint = serializeOrderSubmission(request);
 		if (pending?.fingerprint !== fingerprint || pending.intentVersion !== draft.intentVersion) {
-			pending = { fingerprint, intentVersion: draft.intentVersion, submissionId: newSubmissionId() };
+			pending = { fingerprint, intentVersion: draft.intentVersion, submissionId: globalThis.crypto.randomUUID() };
 		}
 		const { submissionId } = pending;
 

@@ -1,7 +1,4 @@
-import { Effect } from "effect";
-import type { AppDatabase } from "@/db";
-import { runNextAppEffect } from "@/server/effect/next-runtime";
-import { Database } from "@/server/effect/services/db";
+import { type AppDatabase, db } from "@/db";
 import { updateTags } from "@/server/next-cache";
 
 /**
@@ -10,16 +7,10 @@ import { updateTags } from "@/server/next-cache";
  * action's result names the tags, so the client refreshes them too (`staffAction`).
  */
 export async function writeAndRefresh<A>(
-	operation: string,
 	tags: readonly string[] | ((result: A) => readonly string[]),
 	run: (db: AppDatabase) => Promise<A>,
 ): Promise<A> {
-	const result = await runNextAppEffect(
-		Effect.gen(function* () {
-			const database = yield* Database;
-			return yield* database.attempt(operation, run);
-		}),
-	);
+	const result = await run(db);
 	updateTags(typeof tags === "function" ? tags(result) : tags);
 	return result;
 }

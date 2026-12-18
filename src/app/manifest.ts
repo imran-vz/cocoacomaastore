@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { THEME_COLOR } from "@/app/theme-color";
-import { BRAND_NAME } from "@/components/ui/brand";
+import { BRAND_NAME } from "@/lib/brand";
 
 export default function manifest(): MetadataRoute.Manifest {
 	return {

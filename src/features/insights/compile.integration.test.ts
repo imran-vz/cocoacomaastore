@@ -10,7 +10,6 @@ import {
 	dessertsTable,
 	inventoryAuditLogTable,
 	orderItemModifiersTable,
-	orderItemsTable,
 	ordersTable,
 } from "@/db/schema";
 import { recomputeDay, recomputeMonth } from "@/features/insights/compile";
@@ -21,55 +20,12 @@ import {
 	integrationDb,
 	resetIntegrationData,
 } from "@/test/integration/database";
+import { seedOrder } from "@/test/integration/seed-order";
 
 const DAY = "2026-07-14";
-let orderSequence = 0;
 
 function run(effect: ReturnType<typeof recomputeDay>) {
 	return Effect.runPromise(effect.pipe(Effect.provide(integrationDatabaseLayer)));
-}
-
-async function seedOrder({
-	dessertId,
-	createdAt,
-	status = "completed",
-	isDeleted = false,
-	total,
-	quantity,
-}: {
-	dessertId: number;
-	createdAt: Date;
-	status?: "completed" | "cancelled";
-	isDeleted?: boolean;
-	total: string;
-	quantity: number;
-}) {
-	orderSequence += 1;
-	const [order] = await integrationDb
-		.insert(ordersTable)
-		.values({
-			submissionId: `compile-order-${orderSequence}`,
-			requestFingerprint: orderSequence.toString(16).padStart(64, "0"),
-			customerName: "Compile",
-			createdAt,
-			deliveryCost: "0.00",
-			total,
-			status,
-			isDeleted,
-		})
-		.returning();
-	const [item] = await integrationDb
-		.insert(orderItemsTable)
-		.values({
-			orderId: order.id,
-			dessertId,
-			baseDessertName: "Compile Dessert",
-			inventoryDeducted: false,
-			quantity,
-			unitPrice: total,
-		})
-		.returning();
-	return { order, item };
 }
 
 function dailyRows() {

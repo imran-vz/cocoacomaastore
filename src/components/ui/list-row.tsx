@@ -170,7 +170,6 @@ function ListRow({
 	);
 }
 
-/** A `RecordList` of `ListRow`s while its page loads. */
 function RecordListSkeleton({
 	rows,
 	leading = false,

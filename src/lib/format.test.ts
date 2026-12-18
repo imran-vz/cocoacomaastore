@@ -32,12 +32,11 @@ describe("formatINR", () => {
 		expect(formatINR(80)).toBe("₹80");
 		expect(formatINR(7750)).toBe("₹7,750");
 		expect(formatINR(1200882)).toBe("₹12,00,882");
-		expect(formatINR("500.00")).toBe("₹500");
 	});
 
 	it("shows two decimals when there are paise", () => {
 		expect(formatINR(92.5)).toBe("₹92.50");
-		expect(formatINR("120.05")).toBe("₹120.05");
+		expect(formatINR(120.05)).toBe("₹120.05");
 	});
 
 	it("supports always and never paise modes", () => {
@@ -45,9 +44,7 @@ describe("formatINR", () => {
 		expect(formatINR(92.5, { paise: "never" })).toBe("₹93");
 	});
 
-	it("treats empty and invalid input as zero and keeps the sign", () => {
-		expect(formatINR(null)).toBe("₹0");
-		expect(formatINR("abc")).toBe("₹0");
+	it("keeps the sign", () => {
 		expect(formatINR(-50)).toBe("-₹50");
 	});
 });

@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Transaction } from "@/db";
 import { dailyDessertInventoryTable, inventoryAuditLogTable } from "@/db/schema";
+import { CANCELLATION_NOTE_PREFIX } from "@/features/inventory/shapes";
 import { UserFacingError } from "@/lib/errors";
 import { analyticsDate, type DayKey } from "@/lib/shop-calendar";
 
@@ -23,7 +24,7 @@ type StockWrite = { dessertId: number; previousQuantity: number; newQuantity: nu
  * row that day are absent. Every stock writer locks through here, in dessert-id order, so concurrent
  * multi-row writes queue behind each other instead of deadlocking.
  */
-export async function lockDayStock(
+async function lockDayStock(
 	tx: Transaction,
 	dayKey: DayKey,
 	dessertIds: readonly number[],
@@ -40,6 +41,28 @@ export async function lockDayStock(
 		.orderBy(asc(dailyDessertInventoryTable.dessertId))
 		.for("update");
 	return new Map(rows.map((row) => [row.dessertId, row.quantity]));
+}
+
+/**
+ * Like {@link lockDayStock}, but first creates a zero row for every dessert that has none that day,
+ * so every one of `dessertIds` is in the result.
+ */
+export async function lockOrCreateDayStock(
+	tx: Transaction,
+	dayKey: DayKey,
+	dessertIds: readonly number[],
+	now: Date,
+): Promise<Map<number, number>> {
+	const day = analyticsDate(dayKey);
+	await tx
+		.insert(dailyDessertInventoryTable)
+		.values(
+			[...dessertIds]
+				.sort((left, right) => left - right)
+				.map((dessertId) => ({ day, dessertId, quantity: 0, updatedAt: now })),
+		)
+		.onConflictDoNothing({ target: [dailyDessertInventoryTable.day, dailyDessertInventoryTable.dessertId] });
+	return lockDayStock(tx, dayKey, dessertIds);
 }
 
 /** Sets rows already locked by `lockDayStock` to their new quantities and audits each write. */
@@ -137,7 +160,7 @@ export async function takeOrderStock(
  */
 export async function returnOrderStock(
 	tx: Transaction,
-	entry: OrderStockEntry & { note: string },
+	entry: OrderStockEntry & { reason?: string },
 	dessertIds: readonly number[],
 ) {
 	const audits = await tx
@@ -172,6 +195,7 @@ export async function returnOrderStock(
 	});
 	if (unmatched.size > 0) throw new Error("Order inventory audit does not match its items");
 	if (moves.length === 0) return;
+	const note = entry.reason ? `${CANCELLATION_NOTE_PREFIX}${entry.reason}` : "Order cancelled - stock restored";
 
 	const stock = await lockDayStock(
 		tx,
@@ -185,7 +209,7 @@ export async function returnOrderStock(
 			dessertId: move.dessertId,
 			previousQuantity: current,
 			newQuantity: current + move.quantity,
-			note: entry.note,
+			note,
 		};
 	});
 	await writeDayStock(tx, AUDIT_ACTION.cancellation, entry, writes);

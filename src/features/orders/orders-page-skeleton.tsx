@@ -5,7 +5,6 @@ import { CocoaDaybookSkeleton } from "@/features/orders/cocoa-daybook-skeleton";
 import { canBrowsePastDays } from "@/features/orders/contract";
 import { ORDERS_SHOW_REVENUE } from "@/features/orders/presentation";
 
-/** Mirrors the Orders page: header, date row and daybook. */
 export function OrdersPageSkeleton({ area }: { area: Area }) {
 	const showRevenue = ORDERS_SHOW_REVENUE[area];
 	return (

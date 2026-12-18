@@ -24,38 +24,49 @@ export function* causeChain(error: unknown): Generator<object> {
 	}
 }
 
-function stringField(error: object, field: "code" | "message"): string | undefined {
+function stringField(error: object, field: string): string | undefined {
 	const value = (error as Record<string, unknown>)[field];
 	return typeof value === "string" ? value : undefined;
 }
 
-// Connection-level failures from Node's socket layer and Postgres (SQLSTATE class 57P).
+/**
+ * Connection-level failures, by `code`: Node's socket layer, postgres.js's own connection errors,
+ * and Postgres SQLSTATEs for too many connections (53300), operator intervention (57P01–57P03)
+ * and the connection exception class (08xxx).
+ */
 const UNAVAILABLE_CODES = new Set([
 	"ECONNREFUSED",
+	"ECONNRESET",
 	"ETIMEDOUT",
 	"ENOTFOUND",
 	"EHOSTUNREACH",
+	"CONNECT_TIMEOUT",
+	"CONNECTION_CLOSED",
+	"CONNECTION_ENDED",
+	"CONNECTION_DESTROYED",
+	"53300",
 	"57P01",
 	"57P02",
 	"57P03",
 ]);
-const UNAVAILABLE_MESSAGES = [
-	"econnrefused",
-	"connect etimedout",
-	"getaddrinfo enotfound",
-	"connection terminated unexpectedly",
-	"terminating connection due to administrator command",
-	"the database system is starting up",
-	"remaining connection slots are reserved",
-];
+
+function isUnavailableCode(code: string): boolean {
+	return UNAVAILABLE_CODES.has(code) || /^08[0-9A-Z]{3}$/.test(code);
+}
 
 export function isDatabaseUnavailableError(error: unknown): boolean {
 	for (const link of causeChain(error)) {
 		if (link instanceof DatabaseUnavailableError) return true;
 		const code = stringField(link, "code");
-		if (code && UNAVAILABLE_CODES.has(code)) return true;
-		const message = stringField(link, "message")?.toLowerCase() ?? "";
-		if (UNAVAILABLE_MESSAGES.some((needle) => message.includes(needle))) return true;
+		if (code && isUnavailableCode(code)) return true;
+	}
+	return false;
+}
+
+/** Whether `error`, or one of its causes, is Postgres refusing a write that breaks the unique index `constraint`. */
+export function isUniqueViolation(error: unknown, constraint: string): boolean {
+	for (const link of causeChain(error)) {
+		if (stringField(link, "code") === "23505" && stringField(link, "constraint_name") === constraint) return true;
 	}
 	return false;
 }

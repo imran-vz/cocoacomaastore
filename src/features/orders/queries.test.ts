@@ -22,7 +22,7 @@ vi.mock("@/db", () => ({
 const { getDayOrders } = await import("@/features/orders/queries");
 const { dayKeyOf, addDays } = await import("@/lib/shop-calendar");
 
-function readAs(area: Area, day: string) {
+function readAs(area: Area, day?: string) {
 	return asStaff({ id: `${area}-1`, area }, () => getDayOrders(day));
 }
 
@@ -33,6 +33,10 @@ describe("getDayOrders authorization", () => {
 
 	it.each(["admin", "manager"] as const)("reads today for any %s", async (area) => {
 		await expect(readAs(area, dayKeyOf())).rejects.toThrow("Database read");
+	});
+
+	it("reads the server's today for a manager who names no day, whatever the page thought today was", async () => {
+		await expect(readAs("manager")).rejects.toThrow("Database read");
 	});
 
 	it("opens past days for an admin", async () => {

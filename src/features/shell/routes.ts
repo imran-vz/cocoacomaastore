@@ -11,9 +11,8 @@ import {
 	ShoppingBag,
 	Users,
 } from "lucide-react";
-
-import { BRAND_NAME } from "@/components/ui/brand";
 import { AREAS, type Area, homeOf } from "@/features/access/area";
+import { BRAND_NAME } from "@/lib/brand";
 
 /**
  * Every staff screen, once. The tab bar, the More sheet, the account menus, the admin
@@ -26,7 +25,10 @@ export type Frame = "narrow" | "wide" | "bleed";
 
 type SectionId = "sell" | "orders" | "insights" | "stock" | "catalog" | "settings";
 
+type PageId = "desserts" | "combos" | "day" | "month" | "managers" | "upi";
+
 type Page = {
+	id: PageId;
 	href: string;
 	label: string;
 	icon: LucideIcon;
@@ -71,12 +73,20 @@ function sections(area: Area): Section[] {
 		frame: "narrow",
 		pages: [
 			{
+				id: "desserts",
 				href: `${home}/desserts`,
 				label: "Desserts",
 				icon: Cake,
 				description: "Desserts, visibility and today's stock",
 			},
-			{ href: `${home}/combos`, label: "Combos", icon: Layers, more: true, description: "Dessert combos" },
+			{
+				id: "combos",
+				href: `${home}/combos`,
+				label: "Combos",
+				icon: Layers,
+				more: true,
+				description: "Dessert combos",
+			},
 		],
 	};
 
@@ -117,12 +127,14 @@ function sections(area: Area): Section[] {
 			frame: "wide",
 			pages: [
 				{
+					id: "day",
 					href: `${home}/dashboard`,
 					label: "Day",
 					icon: ChartColumn,
 					description: "One shop day's revenue, orders, stock levels and stock changes",
 				},
 				{
+					id: "month",
 					href: `${home}/analytics`,
 					label: "Month",
 					icon: ChartLine,
@@ -142,6 +154,7 @@ function sections(area: Area): Section[] {
 			href: `${home}/settings`,
 			pages: [
 				{
+					id: "managers",
 					href: `${home}/settings/managers`,
 					label: "Managers",
 					icon: Users,
@@ -149,6 +162,7 @@ function sections(area: Area): Section[] {
 					description: "Invite, review and remove staff access",
 				},
 				{
+					id: "upi",
 					href: `${home}/settings/upi`,
 					label: "UPI accounts",
 					icon: QrCode,
@@ -160,7 +174,13 @@ function sections(area: Area): Section[] {
 	];
 }
 
-const MAP: Record<Area, Section[]> = { admin: sections("admin"), manager: sections("manager") };
+const MAP = Object.fromEntries(AREAS.map((area) => [area, sections(area)])) as Record<Area, Section[]>;
+
+function sectionOf(area: Area, id: SectionId): Section {
+	const section = MAP[area].find((candidate) => candidate.id === id);
+	if (!section) throw new Error(`The ${area} area has no ${id} section`);
+	return section;
+}
 
 export type NavLink = {
 	label: string;
@@ -235,14 +255,19 @@ export function sidebarFor(area: Area): SidebarItem[] {
 
 /** The views of one section, for its segmented switch (Desserts | Combos, Day | Month). */
 export function sectionViews(area: Area, id: SectionId): { href: string; label: string }[] {
-	const section = MAP[area].find((candidate) => candidate.id === id);
-	return (section?.pages ?? []).map(({ href, label }) => ({ href, label }));
+	return (sectionOf(area, id).pages ?? []).map(({ href, label }) => ({ href, label }));
+}
+
+/** A page's URL in `area`, for links that must land on that page and not just its section. */
+export function pageHref(area: Area, id: PageId): string {
+	const page = MAP[area].flatMap((section) => section.pages ?? []).find((candidate) => candidate.id === id);
+	if (!page) throw new Error(`The ${area} area has no ${id} page`);
+	return page.href;
 }
 
 /** Where a section opens: its own screen, or else its first view (Catalog opens on Desserts). */
 export function sectionHref(area: Area, id: SectionId): string {
-	const section = MAP[area].find((candidate) => candidate.id === id);
-	return section ? sectionLink(area, section).href : homeOf(area);
+	return sectionLink(area, sectionOf(area, id)).href;
 }
 
 /** The settings screen's heading and its sub-pages, as rows on it. */
@@ -251,8 +276,8 @@ export function settingsHub(area: Area): {
 	description?: string;
 	pages: { href: string; label: string; icon: LucideIcon; description?: string }[];
 } {
-	const section = MAP[area].find((candidate) => candidate.id === "settings");
-	return { label: section?.label ?? "Settings", description: section?.description, pages: section?.pages ?? [] };
+	const { label, description, pages = [] } = sectionOf(area, "settings");
+	return { label, description, pages };
 }
 
 function normalize(pathname: string): string {

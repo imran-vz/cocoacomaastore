@@ -33,6 +33,7 @@ The application should make day-to-day store work fast and clear:
 
 - Catalog:
   - Desserts and Combos, owned by `src/features/catalog` (reads, the one actions file, shared zod schemas used by both the forms and the server, selling rules, and the Desserts/Combos screens). Admin and manager pages only pass `area` for links.
+  - Row locks go through `catalog/locks.ts` (`lockCombos`, `lockDesserts`), the one lock order every catalog writer and order save follows: combos (with their add-on rows) before desserts, each in id order, and a day's stock rows last. The Sell-screen order is `catalog/sell-order.ts`.
 - Dessert:
   - A sellable item in `desserts`.
   - `kind = "base"` means a primary dessert; `kind = "modifier"` means an add-on/modifier.
@@ -46,7 +47,7 @@ The application should make day-to-day store work fast and clear:
 - Order:
   - A customer transaction in `orders`, owned by `src/features/orders`: `contract.ts` (request schemas, limits tied to the columns they fit, the wire shape `OrderRecord`/`DayOrders`, the cancel rule), `sale.ts` (the `ORDER_STATUS` vocabulary and the sale rule), `presentation.ts` (the one display model the Orders page and the invoice PDF share), `lifecycle.ts` (create and cancel, taking and restoring stock through the inventory ledger), `queries.ts` (`getDayOrders`), and the one `actions.ts` (`createOrder`, `cancelOrder`).
   - Orders are saved as `completed` and may later become `cancelled` (`ORDER_STATUS` in `orders/sale.ts`). Nothing writes `pending`, though the column allows it.
-  - A sale is a completed, non-deleted order (`SALE_STATUS`/`isSale` in `orders/sale.ts`, which Insights also uses). Revenue is the sum of sales' totals, delivery included, on the Orders page and in Insights alike.
+  - A sale is a completed, non-deleted order (`SALE_STATUS`/`isSale` in `orders/sale.ts`; its SQL form, `placedBetween`/`salesBetween`/`salesTotals`/`itemsSold`, is `orders/sales.ts`, which the Orders page, Insights and the analytics jobs all use). Revenue is the sum of sales' totals, delivery included, on the Orders page and in Insights alike.
   - Any staff member can create Orders and cancel today's Orders; today's Orders are readable by all staff, earlier days by admins only.
   - Cancellation is the sole operational path for reversing an Order, and is only allowed on the shop day the Order was placed (`canCancelOn`); the Orders page applies the same rule to the server's `today`.
   - Admins and managers share one Orders page (`OrdersPage`; the area decides day browsing and the Revenue metric) and one client query (`dayOrdersQuery` over `/api/orders?date=`), which Insights' sales by hour reuses.
@@ -64,6 +65,7 @@ The application should make day-to-day store work fast and clear:
   - Saving sends only references (`baseDessertId`, optional `comboId`, `quantity`); the server prices every line from the catalog.
 - Daily inventory:
   - `daily_dessert_inventory` stores stock per dessert per shop day, owned by `src/features/inventory`.
+  - Whether a dessert uses counted stock is `tracksStock` (`inventory/shapes.ts`); a dessert without a row that day has none (`StoredCount`). Low stock is named there too (`LOW_STOCK`): the Sell tile and Insights use different limits on purpose.
   - Staff set absolute counts; each count carries the stored count it was typed over, and a save whose stored counts moved meanwhile (an order, another device) is rejected as a conflict with nothing written.
   - Every screen showing today's stock (Sell, Catalog, Stock) shares one client query through `useTodayInventory`.
 - Inventory audit log:
@@ -89,7 +91,7 @@ The application should make day-to-day store work fast and clear:
 - TypeScript.
 - Node.js 24 with pnpm for package/runtime scripts.
 - PostgreSQL with Drizzle ORM schema in `src/db/schema.ts`.
-- Better Auth with the admin plugin.
+- Better Auth with the admin plugin. Its `admin` role grants no admin-plugin permissions (`access/admin-access.ts`): staff accounts are created server-side (`auth.api.createUser` without a session), so no signed-in user can call the plugin's admin endpoints.
 - Recharts for chart rendering.
 - Base UI/shadcn-style local UI primitives under `src/components/ui`.
 - Biome for formatting/linting through `pnpm format` and `pnpm lint`; TypeScript checks through `pnpm typecheck`.
@@ -139,7 +141,7 @@ Analytics are precomputed from completed, non-deleted orders.
 
 Batch workflow:
 
-- Trigger.dev schedules and runs analytics compilation (`src/trigger/analytics.ts`).
+- Trigger.dev schedules and runs analytics compilation (`src/trigger/analytics.ts`). Its deploy (`pnpm trigger:deploy`) bundles the app code the jobs import, including the sale rule (`orders/sales.ts`) and the shop calendar, so a change there needs both deploys.
 - `pnpm analytics:trigger:daily` / `pnpm analytics:trigger:monthly` (`scripts/trigger-analytics.ts`) trigger a run on demand; they do not compile anything themselves. There is no admin UI for triggering analytics jobs.
 - The compile logic is Effect programs in `src/features/insights/compile.ts` and `jobs.ts`; `runAnalyticsJob` runs them with the database and the cache revalidator.
 - Jobs write daily and monthly revenue, daily and monthly per-dessert revenue, and daily end-of-day stock. A day or month is recompiled in one transaction.
@@ -166,15 +168,15 @@ Cache invalidation:
   - insights: `dayReportTags(day, today)`, composed from the orders and inventory builders, and `isLiveDay(day, today)`, the one rule for which days read today live (their tags, cache key and `isLive`); `COMPILED_TAGS`, `DESSERT_SALES_TAGS`;
   - catalog (`DESSERT_TAGS`, `COMBO_TAGS`, `COMBO_READ_TAGS`), staff (`STAFF_TAGS`), upi (`UPI_TAGS`).
 - Server actions report what they refreshed. Tags expired with `updateTags` (`src/server/next-cache.ts`, which `writeAndRefresh` uses) inside a `staffAction`/`adminAction` come back on its result as `refreshed`. The client runs actions with `useRunAction()` (`src/lib/action-result.ts`), which invalidates the queries carrying those tags (`invalidateTags`) and, by default, resolves once they have refetched; `refetch: "background"` (Sell screen saves) resolves at once. Clients never name the tags an action refreshed; a failed change that was shown ahead of its save reloads its own query.
-- API routes that answer a read are one line: `snapshotRoute(staffRoute | adminRoute, read, { param, parse }?)` (`src/features/access/route.ts`) answers a `ServerSnapshot` (`{ data, readAt }`) and 400 for a missing or invalid key. Each feature's `client.ts` builds its queries with `snapshotQuery<T>(url, { queryKey, tags })` (`src/lib/snapshot-query.ts`), and pages seed them with `useSeededQuery`.
-- A failed route read throws an `HttpError` carrying its status (`src/lib/fetch-json.ts`). The query client (`src/components/providers.tsx`) does not retry 401/403, and on a 401 (the session ended) sends the visitor to sign in.
+- Each snapshot read is declared once, as an endpoint in its feature's `client.ts`: `snapshotEndpoint<T>(path)` or `snapshotEndpoint<T, Key>(path, { param, parse })` (`src/lib/snapshot.ts`). The API route binds it to its guard and read in one line, `export const GET = snapshotRoute(endpoint, "staff" | "admin", read)` (`src/features/access/route.ts`), which answers a `ServerSnapshot` (`{ data, readAt }`), 400 for a missing or invalid key, and 401/403. The client builds its query from the same endpoint with `snapshotQuery(endpoint, { key?, queryKey, tags })`, and pages seed it with `useSeededQuery`. `entry-points.test.ts` checks each route serves the path its endpoint names.
+- A failed route read throws an `HttpError` carrying its status (`src/lib/snapshot.ts`). The query client (`src/app/providers.tsx`) does not retry 401/403, and on a 401 (the session ended) sends the visitor to sign in.
 
 ## Dashboard And Analytics UI
 
 Both pages are thin routes over `src/features/insights/`:
 
 - Server reads (admin-guarded, cached by tag): `reporting.ts`. Client-safe types: `shapes.ts`. Pure series and Business Week bucketing: `series.ts`.
-- Client: `dashboard-content.tsx` (Day) and `analytics-content.tsx` (Month), fetching through `client.ts` and the API routes under `src/app/api/admin/dashboard` and `src/app/api/admin/analytics/*`.
+- Client: `dashboard-content.tsx` (Day) and `analytics-content.tsx` (Month), fetching through `client.ts` and the API routes under `src/app/api/admin/insights/` (`day`, `months`, `dessert-sales`, `business-weeks`). Each route's page wiring (search params, seeded reads) is `insights-routes.tsx`.
 - Date switching uses `src/components/ui/date-switcher.tsx`, which works in shop `DayKey`s up to the `today` its page got from the server (Day takes it from its live report and moves on at midnight).
 - Only compiled months can be opened into Business Weeks, so weeks are read from compiled days only; today's live sales reach Insights › Day, not Month.
 - Server reads use the shared `TAGGED_READ_REVALIDATE_SECONDS` backstop like every other tagged read: every input of an Insights read is tagged (orders and stock by day, desserts, compiled analytics), so a shorter expiry would only hide a missing invalidation.
@@ -188,12 +190,13 @@ Both pages are thin routes over `src/features/insights/`:
 - Session: `getStaffUser()` reads the signed-in staff member once per request. Every entry point checks it once, with the helper for its kind:
   - Layouts: each area layout's `AppShell` calls `requireArea(area)`, which redirects visitors to sign in and staff to their own area. Pages call it only when they need the user (Settings); pages such as Insights are protected by their data reads.
   - Server actions: every export of a `"use server"` file is built with `staffAction` (any signed-in staff member) or `adminAction` (admins only) from `action.ts`, and returns `{ ok: true, data }` or `{ ok: false, error }` with a message staff can act on.
-  - API routes: `staffRoute` / `adminRoute` from `route.ts` answer 401/403. `/api/revalidate` is the exception: the analytics job calls it with `REVALIDATE_SECRET` instead of a session.
+  - API routes: `snapshotRoute(endpoint, "staff" | "admin", read)` from `route.ts` answers 401/403. `/api/revalidate` is the exception: the analytics job calls it with `REVALIDATE_SECRET` instead of a session.
   - Data reads used by pages check access themselves (`requireStaff` / `requireAdmin`), so layouts are never the only protection.
 - `src/features/access/entry-points.test.ts` calls every server action and API route signed out (the revalidate route without its secret) and fails if any of them does work first.
 - Staff work (POS, orders, stock, catalog) is one action per operation for both areas; reporting, staff accounts, UPI accounts and past days' orders are admin-only.
 - POS cart:
   - `usePosCart` (`src/features/pos`) owns the Cart lines, the customer and delivery fields, totals, refusals, and saving; `cart.ts` and `checkout.ts` hold its rules.
+  - Line and order totals are `lineTotalCents`/`orderTotalCents` in `orders/contract.ts`, shared by the cart, checkout and the server's order save.
   - The cart sheet and the inline cart panel are layouts over it, sharing its fields, line list and footer.
   - _Avoid_: cart rules, copy text, UPI note generation or save ordering inside a cart layout.
 

@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 
 const rowSlots = skeletonSlots(5);
 
-/** Mirrors `CocoaDaybook`. */
 export function CocoaDaybookSkeleton({ showRevenue }: { showRevenue: boolean }) {
 	return (
 		<div className="space-y-4" aria-hidden="true">

@@ -5,8 +5,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MAX_CUSTOMER_NAME_LENGTH, MAX_DELIVERY_COST, WALK_IN_CUSTOMER } from "@/features/orders/contract";
-import { type CartLine, lineTotalCents } from "@/features/pos/cart";
+import {
+	lineTotalCents,
+	MAX_CUSTOMER_NAME_LENGTH,
+	MAX_DELIVERY_COST,
+	WALK_IN_CUSTOMER,
+} from "@/features/orders/contract";
+import type { CartLine } from "@/features/pos/cart";
 import { CartCopyActions } from "@/features/pos/cart-copy-actions";
 import type { CartDensity } from "@/features/pos/layout";
 import type { PosCart } from "@/features/pos/use-pos-cart";
@@ -152,7 +157,6 @@ export function CartLineList({
 	);
 }
 
-/** Order type and copy actions once the cart has lines, then Save. */
 export function CartFooter({
 	cart,
 	upiAccounts,

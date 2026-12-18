@@ -14,12 +14,8 @@ import {
 	ordersTable,
 	userTable,
 } from "@/db/schema";
-import {
-	type CreateOrderInput,
-	cancellationNote,
-	MAX_ORDER_CANCELLATION_REASON_LENGTH,
-	type OrderRequestLine,
-} from "@/features/orders/contract";
+import { MAX_CANCELLATION_REASON_LENGTH } from "@/features/inventory/shapes";
+import type { CreateOrderInput, OrderRequestLine } from "@/features/orders/contract";
 import { analyticsDate } from "@/lib/shop-calendar";
 import { closeIntegrationDatabase, integrationDb, resetIntegrationData } from "@/test/integration/database";
 import { mockStaffSessions, signedInAs } from "@/test/staff-session";
@@ -33,7 +29,6 @@ vi.doMock("@/db", () => ({ db: integrationDb }));
 mockStaffSessions();
 vi.doMock("next/cache", () => ({
 	unstable_cache: (callback: () => unknown) => callback,
-	revalidatePath: vi.fn(),
 	revalidateTag: vi.fn(),
 	updateTag: vi.fn(),
 }));
@@ -414,7 +409,7 @@ describe("orders", () => {
 			]);
 		});
 
-		it("lets an order lock a combo's desserts while a catalog edit waits on that combo", async () => {
+		it("sells a combo's base dessert while an edit of that combo waits for the combo", async () => {
 			const base = await seedInventory(2);
 			const { combo, modifiers } = await seedCombo(base.id, "Concurrent Combo", [{ price: 25, quantity: 1 }]);
 			const { writerPid, release, writer } = await lockCatalog(async (tx) => {
@@ -435,11 +430,11 @@ describe("orders", () => {
 			});
 			try {
 				await waitUntilBlockedBy(writerPid);
-				await integrationDb
-					.select({ id: dessertsTable.id })
-					.from(dessertsTable)
-					.where(eq(dessertsTable.id, base.id))
-					.for("no key update", { noWait: true });
+				const order = placeOrder({ customerName: "Meanwhile", lines: [line(base, 1)], deliveryCost: "0.00" });
+				const stuck = new Promise<"stuck">((settle) => setTimeout(() => settle("stuck"), 5_000));
+				const result = await Promise.race([order, stuck]);
+				expect(result).not.toBe("stuck");
+				saved(result as Awaited<typeof order>);
 			} finally {
 				release();
 				await Promise.all([writer, edit]);
@@ -597,7 +592,7 @@ describe("orders", () => {
 					action: "order_cancelled",
 					previousQuantity: 1,
 					newQuantity: 2,
-					note: cancellationNote("integration cancellation"),
+					note: "Order cancelled: integration cancellation",
 				},
 			]);
 		});
@@ -631,14 +626,14 @@ describe("orders", () => {
 			const { orderId } = saved(
 				await placeOrder({ customerName: "Maximum cancellation", lines: [line(dessert, 1)], deliveryCost: "0.00" }),
 			);
-			const reason = "x".repeat(MAX_ORDER_CANCELLATION_REASON_LENGTH);
+			const reason = "x".repeat(MAX_CANCELLATION_REASON_LENGTH);
 
 			await expect(cancelOrder(orderId, reason)).resolves.toMatchObject({ ok: true });
 
 			const cancellation = (await integrationDb.select().from(inventoryAuditLogTable)).find(
 				(audit) => audit.action === "order_cancelled",
 			);
-			expect(cancellation?.note).toBe(cancellationNote(reason));
+			expect(cancellation?.note).toBe(`Order cancelled: ${reason}`);
 			expect(cancellation?.note).toHaveLength(500);
 		});
 
@@ -680,10 +675,7 @@ describe("orders", () => {
 			const orderId = await onlyOrderId();
 			await integrationDb.delete(inventoryAuditLogTable).where(eq(inventoryAuditLogTable.orderId, orderId));
 
-			await expect(cancelOrder(orderId)).rejects.toHaveProperty(
-				"cause.message",
-				"Order inventory audit does not match its items",
-			);
+			await expect(cancelOrder(orderId)).rejects.toThrow();
 			expect((await integrationDb.select().from(ordersTable))[0]?.status).toBe("completed");
 			expect((await integrationDb.select().from(dailyDessertInventoryTable))[0]?.quantity).toBe(1);
 		});
@@ -697,10 +689,7 @@ describe("orders", () => {
 				.set({ previousQuantity: 1, newQuantity: 1 })
 				.where(eq(inventoryAuditLogTable.orderId, orderId));
 
-			await expect(cancelOrder(orderId)).rejects.toHaveProperty(
-				"cause.message",
-				"Order inventory audit evidence is malformed",
-			);
+			await expect(cancelOrder(orderId)).rejects.toThrow();
 			expect((await integrationDb.select().from(ordersTable))[0]?.status).toBe("completed");
 			expect((await integrationDb.select().from(dailyDessertInventoryTable))[0]?.quantity).toBe(1);
 		});

@@ -138,7 +138,6 @@ function SegmentedLinks({
 	);
 }
 
-/** A `size="sm"` segmented control while its page loads. */
 function SegmentedSkeleton({ className }: { className?: string }) {
 	return <Skeleton className={cn(segmentedTrackShapeClassName("sm"), className)} />;
 }

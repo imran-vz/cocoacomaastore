@@ -23,7 +23,6 @@ export function BarChart<T extends ChartSlot>({
 	/** Accessible name for a bar. */
 	describe?: (slot: T) => string;
 	disabled?: boolean;
-	/** Print every n-th axis label. */
 	labelEvery?: number;
 }) {
 	const { top, ticks } = chartScale(slots);

@@ -22,7 +22,7 @@ Every entry point checks the session itself, once, through `src/features/access`
 
 - Each area layout calls `requireArea(area)` (through `AppShell`), which redirects visitors to sign in and staff to their own area. A page calls it again only when it needs the signed-in user; otherwise the page is protected by its data reads.
 - Server actions are built with `staffAction` or `adminAction` and return an `ActionResult`.
-- API routes are built with `staffRoute` or `adminRoute`.
+- API routes are built with `snapshotRoute(endpoint, "staff" | "admin", read)`.
 - Data reads called by pages call `requireStaff()` or `requireAdmin()` (a data access layer); the session lookup is cached per request, so repeating it is cheap.
 
 "Staff" is any signed-in account; "admin" is Better Auth's `admin` role. Future role additions change `src/features/access/area.ts` and these helpers.

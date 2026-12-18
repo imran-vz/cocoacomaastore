@@ -1,7 +1,6 @@
 import type { jsPDF as JsPdfDocument } from "jspdf";
-
-import { BRAND_NAME } from "@/components/ui/brand";
 import type { OrderLineView, OrderView } from "@/features/orders/presentation";
+import { BRAND_NAME } from "@/lib/brand";
 import { formatDate, formatTime } from "@/lib/format";
 import { rupees } from "@/lib/money";
 
@@ -143,7 +142,7 @@ function drawContinuationHeader(document: JsPdfDocument, invoice: OrderView) {
 	setTextColor(document, COLORS.brown);
 	document.setFont("helvetica", "bold");
 	document.setFontSize(12);
-	document.text("COCOA COMAA", MARGIN, 17);
+	document.text(BRAND_NAME.toUpperCase(), MARGIN, 17);
 	document.setFont(BODY_FONT, "normal");
 	document.setFontSize(8);
 	setTextColor(document, COLORS.muted);
@@ -320,5 +319,5 @@ export async function createOrderInvoicePdf(order: OrderView, assets: InvoiceAss
 export async function downloadOrderInvoice(order: OrderView) {
 	const [font, logo] = await Promise.all([fetchAsset("/Inter-Regular.ttf"), fetchAsset("/logo.png")]);
 	const document = await createOrderInvoicePdf(order, { font, logo });
-	document.save(`cocoa-comaa-invoice-${order.id}.pdf`);
+	document.save(`${BRAND_NAME.toLowerCase().replaceAll(" ", "-")}-invoice-${order.id}.pdf`);
 }

@@ -1,12 +1,21 @@
 import { DateSwitcherSkeleton } from "@/components/ui/date-switcher";
 import { RecordListSkeleton } from "@/components/ui/list-row";
 import { SectionHeadingSkeleton } from "@/components/ui/section-heading";
-import { FieldSkeleton } from "@/components/ui/skeleton";
+import { FieldSkeleton, Skeleton } from "@/components/ui/skeleton";
+import { PHONE_CHART_HEIGHT } from "@/features/insights/chart-slots";
 import { InsightsHeader } from "@/features/insights/insights-header";
 import { KpiSummarySkeleton } from "@/features/insights/kpi-summary";
-import { ChartCardSkeleton } from "@/features/insights/revenue-chart";
+import { cn } from "@/lib/utils";
 
-/** Insights › Day, built from the page's own header, KPI and chart placeholders. */
+export function ChartCardSkeleton() {
+	return (
+		<div className="surface-card p-4" aria-hidden="true">
+			<Skeleton className={cn("w-full", PHONE_CHART_HEIGHT)} />
+			<Skeleton className="mx-auto mt-4 h-4 w-40" />
+		</div>
+	);
+}
+
 export function DashboardSkeleton() {
 	return (
 		<div>
@@ -34,7 +43,6 @@ export function DashboardSkeleton() {
 	);
 }
 
-/** Insights › Month: range heading over the KPI strip, the trend chart, then Top desserts with its month select. */
 export function AnalyticsSkeleton() {
 	return (
 		<div>

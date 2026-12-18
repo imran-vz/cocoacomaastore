@@ -54,9 +54,7 @@ export function useStockCount(desserts: readonly CountableDessert[], inventory: 
 	}, [pending, refresh, runAction]);
 
 	return {
-		/** What the field for a dessert shows: the typed count, or the stored one. */
 		countText: (dessertId: number) => drafts.get(dessertId)?.value ?? String(storedCount(dessertId)),
-		/** The stored count a changed field was typed over. */
 		startingCount: (dessertId: number) => drafts.get(dessertId)?.base ?? storedCount(dessertId),
 		changedIds: pending.changedIds,
 		hasChanges: pending.changedIds.size > 0,

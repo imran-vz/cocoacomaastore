@@ -10,7 +10,7 @@ The dashboard date switcher can trigger multiple data refreshes quickly. Calling
 
 ## Decision
 
-Dashboard date refreshes go through `src/app/api/admin/dashboard/route.ts`.
+Dashboard date refreshes go through `src/app/api/admin/insights/day/route.ts`.
 
 The client in `src/features/insights/dashboard-content.tsx` reads each shop day as its own React Query query (`insightsQueries.day` in `src/features/insights/client.ts`):
 

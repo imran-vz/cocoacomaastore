@@ -1,11 +1,9 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart } from "@/features/insights/bar-chart";
-import { DESKTOP_CHART_HEIGHT, PHONE_CHART_HEIGHT, type RevenueSlot } from "@/features/insights/chart-slots";
+import { DESKTOP_CHART_HEIGHT, type RevenueSlot } from "@/features/insights/chart-slots";
 import { formatCount, formatINR, UNIT } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 const DesktopRevenueChart = lazy(() => import("@/features/insights/revenue-chart-desktop"));
 
@@ -71,16 +69,6 @@ export function RevenueChart({
 					<DesktopRevenueChart slots={slots} selectedKey={selectedKey} onSelect={onSelect} disabled={disabled} />
 				</Suspense>
 			) : null}
-		</div>
-	);
-}
-
-/** Card-sized placeholder for a chart while its data loads. */
-export function ChartCardSkeleton() {
-	return (
-		<div className="surface-card p-4" aria-hidden="true">
-			<Skeleton className={cn("w-full", PHONE_CHART_HEIGHT)} />
-			<Skeleton className="mx-auto mt-4 h-4 w-40" />
 		</div>
 	);
 }

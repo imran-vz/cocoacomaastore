@@ -3,7 +3,7 @@ import { requireArea } from "@/features/access/session";
 import { pageMetadata } from "@/features/shell/routes";
 import { listStaffAccounts } from "@/features/staff/queries";
 import { StaffPage } from "@/features/staff/staff-page";
-import { snapshot } from "@/lib/server-snapshot";
+import { snapshot } from "@/lib/snapshot";
 
 export const metadata: Metadata = pageMetadata("/admin/settings/managers");
 

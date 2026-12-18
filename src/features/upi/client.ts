@@ -1,9 +1,7 @@
 import type { AdminUpiAccount } from "@/features/upi/shapes";
 import { UPI_TAGS } from "@/features/upi/tags";
-import { snapshotQuery } from "@/lib/snapshot-query";
+import { snapshotEndpoint, snapshotQuery } from "@/lib/snapshot";
 
-/** Served by src/app/api/admin/upi/route.ts. */
-export const upiAccountsQuery = snapshotQuery<AdminUpiAccount[]>("/api/admin/upi", {
-	queryKey: ["upi", "accounts"],
-	tags: UPI_TAGS,
-});
+export const upiAccountsEndpoint = snapshotEndpoint<AdminUpiAccount[]>("/api/admin/upi");
+
+export const upiAccountsQuery = snapshotQuery(upiAccountsEndpoint, { queryKey: ["upi", "accounts"], tags: UPI_TAGS });

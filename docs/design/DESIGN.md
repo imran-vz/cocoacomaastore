@@ -139,7 +139,7 @@ A badge is a status exception the reader must notice.
 
 Every page starts with `PageHeader` (`src/components/ui/page-header.tsx`).
 
-- **Title:** equals the nav label, in sentence case: pages take it from the route map (`usePageTitle()`, over `src/features/shell/routes.ts`), never a literal. Its `<h1 data-app-title>` lets the mobile app bar show the title only after the heading scrolls away. The route map also holds each screen's document description (`pageMetadata`).
+- **Title:** equals the nav label, in sentence case: pages take it from the route map (`usePageInfo()`, over `src/features/shell/routes.ts`), never a literal. Its `<h1 data-app-title>` lets the mobile app bar show the title only after the heading scrolls away. The route map also holds each screen's document description (`pageMetadata`).
 - **Description:** one muted line (optional).
 - **Primary action:** one, on the right, built with `PageHeaderAction`. It is a 44px icon button on phones and has an icon and a label from `md`.
 - **`secondary`:** quiet extras such as a `⋯` overflow menu. Destructive bulk actions like "Hide all desserts" live there, behind a `ConfirmSheet`.

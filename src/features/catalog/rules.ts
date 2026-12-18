@@ -15,6 +15,8 @@ export function isDessertOnSale(dessert: Stockable): boolean {
 /** Why one of a combo's desserts keeps it off sale. */
 export type ComboSaleProblem<Part> = {
 	dessert: Part;
+	/** Which of the combo's desserts: 0 is the base, then each add-on in order. */
+	slot: number;
 	/** `wrong-kind`: an add-on in the base slot, or a base dessert among the add-ons. */
 	problem: "removed" | "wrong-kind" | "hidden" | "out-of-stock";
 };
@@ -28,18 +30,18 @@ export function comboSaleProblems<Part extends ComboPart | undefined>(
 	baseDessert: Part,
 	addOns: readonly Part[],
 ): ComboSaleProblem<Part>[] {
-	return [baseDessert, ...addOns].flatMap((dessert, index) => {
+	return [baseDessert, ...addOns].flatMap((dessert, slot) => {
 		const problem: ComboSaleProblem<Part>["problem"] | null =
 			!dessert || dessert.isDeleted
 				? "removed"
-				: dessert.kind !== (index === 0 ? "base" : "modifier")
+				: dessert.kind !== (slot === 0 ? "base" : "modifier")
 					? "wrong-kind"
 					: !dessert.enabled
 						? "hidden"
 						: dessert.isOutOfStock
 							? "out-of-stock"
 							: null;
-		return problem ? [{ dessert, problem }] : [];
+		return problem ? [{ dessert, slot, problem }] : [];
 	});
 }
 

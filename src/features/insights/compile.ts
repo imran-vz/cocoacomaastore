@@ -12,9 +12,9 @@ import {
 	orderItemsTable,
 	ordersTable,
 } from "@/db/schema";
-import { completedOrdersBetween, salesTotals } from "@/features/insights/sales";
+import { salesBetween, salesTotals } from "@/features/orders/sales";
 import { analyticsDate, type DayKey, dayEnd, dayStart, type MonthKey, monthEnd, monthStart } from "@/lib/shop-calendar";
-import { Database } from "@/server/effect/services/db";
+import { Database } from "@/server/effect-database";
 
 type DessertSalesRow = { dessertId: number; revenue: string; quantity: number; orderCount: number };
 
@@ -32,7 +32,7 @@ async function dessertSalesBetween(db: Queryable, start: Date, end: Date): Promi
 				SUM(${orderItemsTable.quantity}) AS quantity
 			FROM ${orderItemsTable}
 			INNER JOIN ${ordersTable} ON ${ordersTable.id} = ${orderItemsTable.orderId}
-			WHERE ${completedOrdersBetween(start, end)}
+			WHERE ${salesBetween(start, end)}
 			GROUP BY ${orderItemsTable.dessertId}, ${orderItemsTable.orderId}
 		),
 		modifier_items AS (
@@ -44,7 +44,7 @@ async function dessertSalesBetween(db: Queryable, start: Date, end: Date): Promi
 			FROM ${orderItemModifiersTable}
 			INNER JOIN ${orderItemsTable} ON ${orderItemsTable.id} = ${orderItemModifiersTable.orderItemId}
 			INNER JOIN ${ordersTable} ON ${ordersTable.id} = ${orderItemsTable.orderId}
-			WHERE ${completedOrdersBetween(start, end)}
+			WHERE ${salesBetween(start, end)}
 			GROUP BY ${orderItemModifiersTable.dessertId}, ${orderItemsTable.orderId}
 		),
 		combined AS (

@@ -11,7 +11,6 @@ import {
 	dessertsTable,
 } from "@/db/schema";
 import { requireAdmin } from "@/features/access/session";
-import { itemsSold, salesTotals } from "@/features/insights/sales";
 import {
 	businessWeeks,
 	businessWeeksRange,
@@ -29,6 +28,7 @@ import type {
 } from "@/features/insights/shapes";
 import { COMPILED_TAGS, DESSERT_SALES_TAGS, dayReportTags, isLiveDay } from "@/features/insights/tags";
 import { readDayStock, readStockChanges } from "@/features/inventory/daily-inventory";
+import { itemsSold, salesTotals } from "@/features/orders/sales";
 import { TAGGED_READ_REVALIDATE_SECONDS } from "@/lib/cache-tags";
 import {
 	addDays,
@@ -38,6 +38,7 @@ import {
 	dayKeyOf,
 	dayKeyOfAnalyticsDate,
 	dayStart,
+	isClosedDay,
 	type MonthKey,
 	monthKeyOf,
 } from "@/lib/shop-calendar";
@@ -67,7 +68,7 @@ async function readCompiledDayTotals({ first, last }: DayRange): Promise<Map<Day
 
 /** Like {@link readCompiledDayTotals}, but `today`, if in range, is read live from the orders. */
 async function readDayTotals({ first, last }: DayRange, today: DayKey): Promise<Map<DayKey, Totals>> {
-	const lastClosed = last < today ? last : addDays(today, -1);
+	const lastClosed = isClosedDay(last, today) ? last : addDays(today, -1);
 	const [totals, live] = await Promise.all([
 		readCompiledDayTotals({ first, last: lastClosed }),
 		first <= today && today <= last ? salesTotals(db, dayStart(today), dayEnd(today)) : null,

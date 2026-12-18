@@ -21,6 +21,6 @@ Schedules are declared in code using Trigger.dev scheduled tasks with Trigger.de
 
 - Scheduling, retries, and observability live in Trigger.dev.
 - Analytics SQL should be centralized in reusable Effect-backed modules rather than split between scripts and jobs.
-- Trigger tasks run outside Next.js, so they cannot call `next/cache`: they run with the analytics job layer (`runAnalyticsJob` in `src/features/insights/jobs.ts`), which asks the running app to refresh its caches over HTTP (`src/features/insights/cache-revalidator.ts` → `/api/revalidate`, handled by `src/features/insights/revalidate-endpoint.ts`). Code inside Next.js uses `runNextAppEffect`.
+- Trigger tasks run outside Next.js, so they cannot call `next/cache`: they run with the analytics job layer (`runAnalyticsJob` in `src/features/insights/jobs.ts`), which asks the running app to refresh its caches over HTTP (`src/features/insights/cache-revalidator.ts` → `/api/revalidate`, handled by `src/features/insights/revalidate-endpoint.ts`). Code inside Next.js writes through `writeAndRefresh` (`src/server/write-and-refresh.ts`), plain async code over the same Drizzle client; Effect is used only by these jobs.
 - A job without `NEXT_PUBLIC_APP_URL` or `REVALIDATE_SECRET` stops before compiling and is not retried.
 - Deployments need Trigger.dev configuration and credentials.

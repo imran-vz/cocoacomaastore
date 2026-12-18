@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { Layer } from "effect";
 import postgres from "postgres";
 import * as schema from "@/db/schema";
-import { Database, databaseService } from "@/server/effect/services/db";
+import { Database, databaseService } from "@/server/effect-database";
 import {
 	assertDatabaseName,
 	getTestDatabaseUrls,

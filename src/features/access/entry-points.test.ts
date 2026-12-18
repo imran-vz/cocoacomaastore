@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { dirname, join, relative } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Every server action and every API route is reachable by anyone with the URL, so each must
@@ -19,7 +19,6 @@ vi.mock("next/cache", () => ({
 	unstable_cache: (read: unknown) => read,
 	updateTag: vi.fn(),
 	revalidateTag: vi.fn(),
-	revalidatePath: vi.fn(),
 }));
 vi.mock("@/features/access/auth", () => ({ auth: { api: { getSession: async () => null } } }));
 vi.mock("@/db", () => ({
@@ -61,6 +60,10 @@ const secretRoutes = routeModules.filter((file) => SECRET_GUARDED_ROUTES.has(rel
 
 beforeEach(() => {
 	databaseReads.count = 0;
+});
+
+afterEach(() => {
+	vi.unstubAllEnvs();
 });
 
 describe("server actions", () => {
@@ -105,10 +108,15 @@ describe("API routes", () => {
 		expect(secretRoutes).toHaveLength(SECRET_GUARDED_ROUTES.size);
 	});
 
-	describe.each(sessionRoutes.map((file) => [relative(SRC, file), file]))("%s", (_name, file) => {
+	describe.each(sessionRoutes.map((file) => [relative(SRC, file), file]))("%s", (name, file) => {
 		it("answers 401 to anyone signed out, before reading the database", async () => {
 			for (const [method, status] of await answersSignedOut(file)) expect(status, method).toBe(401);
 			expect(databaseReads.count).toBe(0);
+		});
+
+		it("serves the endpoint its client queries fetch", async () => {
+			const { GET } = (await import(file)) as { GET: { endpoint: { path: string } } };
+			expect(`/${dirname(name).replace(/^app\//, "")}`).toBe(GET.endpoint.path);
 		});
 	});
 
@@ -117,17 +125,23 @@ describe("API routes", () => {
 			vi.stubEnv("REVALIDATE_SECRET", "server-secret");
 			for (const [method, status] of await answersSignedOut(file)) expect(status, method).toBe(401);
 			expect(databaseReads.count).toBe(0);
-			vi.unstubAllEnvs();
 		});
 	});
 });
 
 describe("data reads pages call", () => {
+	const catalog = () => import("@/features/catalog/queries");
 	const inventory = () => import("@/features/inventory/daily-inventory");
 	const orders = () => import("@/features/orders/queries");
 	const reporting = () => import("@/features/insights/reporting");
+	const upi = () => import("@/features/upi/queries");
 
 	it.each<[string, () => Promise<unknown>]>([
+		["the Sell screen's desserts", async () => (await catalog()).getDesserts()],
+		["the catalog's desserts", async () => (await catalog()).getCatalogDesserts()],
+		["enabled combos", async () => (await catalog()).getEnabledCombos()],
+		["the combo catalog", async () => (await catalog()).getComboCatalog()],
+		["checkout UPI accounts", async () => (await upi()).getCheckoutUpiAccounts()],
 		["today's stock", async () => (await inventory()).getTodayInventory()],
 		["a day's orders", async () => (await orders()).getDayOrders("2026-05-31")],
 		["Insights › Day", async () => (await reporting()).getDashboardReport("2026-05-31")],

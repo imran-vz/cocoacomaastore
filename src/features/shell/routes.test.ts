@@ -1,8 +1,9 @@
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import type { Area } from "@/features/access/area";
+import { type Area, LOGIN_PATH } from "@/features/access/area";
+import { REVALIDATE_ENDPOINT } from "@/features/insights/revalidate-request";
 import {
 	accountLinksFor,
 	activeTabHref,
@@ -15,11 +16,15 @@ import {
 } from "@/features/shell/routes";
 
 const APP = join(__dirname, "..", "..", "app");
+const nextConfig = (await import("../../../next.config")).default;
 
-/** The URL of every page under an area, with route groups like `(sell)` dropped. */
-function pageUrls(area: Area): string[] {
+/** Sections whose screens carry a segmented switch between their views. */
+const SWITCHED_SECTIONS = { admin: ["catalog", "insights"], manager: ["catalog"] } as const;
+
+/** Every page file under an area and its URL, with route groups like `(sell)` dropped. */
+function pages(area: Area): { url: string; file: string }[] {
 	const root = join(APP, area);
-	const urls: string[] = [];
+	const found: { url: string; file: string }[] = [];
 	const walk = (dir: string) => {
 		for (const entry of readdirSync(dir, { withFileTypes: true })) {
 			const path = join(dir, entry.name);
@@ -28,12 +33,16 @@ function pageUrls(area: Area): string[] {
 				const segments = relative(root, dir)
 					.split(sep)
 					.filter((segment) => segment && !segment.startsWith("("));
-				urls.push(["", area, ...segments].join("/"));
+				found.push({ url: ["", area, ...segments].join("/"), file: path });
 			}
 		}
 	};
 	walk(root);
-	return urls.sort();
+	return found.sort((a, b) => a.url.localeCompare(b.url));
+}
+
+function pageUrls(area: Area): string[] {
+	return pages(area).map((page) => page.url);
 }
 
 describe.each(["admin", "manager"] as const)("the %s route map", (area) => {
@@ -49,31 +58,40 @@ describe.each(["admin", "manager"] as const)("the %s route map", (area) => {
 	it("reaches every page from the tab bar, a section's views, the More sheet or the account menu", () => {
 		const reachable = new Set([
 			...tabsFor(area).map((tab) => tab.href),
-			...(["catalog", "insights"] as const).flatMap((id) => sectionViews(area, id).map((view) => view.href)),
+			...SWITCHED_SECTIONS[area].flatMap((id) => sectionViews(area, id).map((view) => view.href)),
 			...moreLinksFor(area).map((link) => link.href),
 			...accountLinksFor(area).map((link) => link.href),
 		]);
 		for (const url of pageUrls(area)) expect(reachable).toContain(url);
 	});
 
-	it("titles and describes every screen but the Sell home", () => {
+	it("names and describes every screen but the Sell home in the map", () => {
 		for (const url of pageUrls(area)) {
-			if (routeInfo(url).home) continue;
-			expect(pageMetadata(url).title, url).not.toBe("");
-			expect(pageMetadata(url).description, url).toBeTruthy();
+			const info = routeInfo(url);
+			if (info.home) continue;
+			expect(info.crumbs.length, url).toBeGreaterThan(0);
+			expect(info.description, url).toBeTruthy();
 		}
 	});
 
-	it("activates the tab of the section that names each route, and More for the rest", () => {
-		const tabLabels = tabsFor(area).map((tab) => tab.label);
-		for (const url of pageUrls(area)) {
-			const { title, crumbs } = routeInfo(url);
-			const section = crumbs[0]?.label ?? title;
-			const active = activeTabHref(area, url);
-			const tab = tabsFor(area).find((candidate) => candidate.href === active);
-			if (tabLabels.includes(section)) expect(tab?.label, url).toBe(section);
-			else expect(active, url).toBe("more");
+	it("asks for each page's metadata by the page's own URL", () => {
+		for (const { url, file } of pages(area)) {
+			const asked = readFileSync(file, "utf8").match(/pageMetadata\("([^"]+)"\)/)?.[1];
+			if (asked !== undefined) expect(asked, file).toBe(url);
 		}
+	});
+});
+
+describe("the active tab", () => {
+	it("is the section's tab on its own screen and on every one of its views", () => {
+		expect(activeTabHref("manager", "/manager")).toBe("/manager");
+		expect(activeTabHref("manager", "/manager/combos")).toBe("/manager/desserts");
+		expect(activeTabHref("admin", "/admin/analytics")).toBe("/admin/dashboard");
+	});
+
+	it("is More on screens no tab names", () => {
+		expect(activeTabHref("admin", "/admin/settings/upi")).toBe("more");
+		expect(activeTabHref("manager", "/manager/settings")).toBe("more");
 	});
 });
 
@@ -106,5 +124,15 @@ describe("page metadata", () => {
 		});
 		expect(pageMetadata("/admin/analytics").title).toBe("Insights › Month");
 		expect(pageMetadata("/manager/orders").title).toBe("Orders");
+	});
+});
+
+describe("paths named outside the route map", () => {
+	it("lead to the pages and routes that serve them", async () => {
+		expect(existsSync(join(APP, LOGIN_PATH, "page.tsx")), LOGIN_PATH).toBe(true);
+		expect(existsSync(join(APP, REVALIDATE_ENDPOINT, "route.ts")), REVALIDATE_ENDPOINT).toBe(true);
+		for (const { destination } of (await nextConfig.redirects?.()) ?? []) {
+			expect(pageUrls("admin"), destination).toContain(destination);
+		}
 	});
 });

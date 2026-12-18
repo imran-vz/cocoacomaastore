@@ -1,7 +1,8 @@
-import { keepPreviousData, QueryClient, QueryObserver } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import { ordersPageQuery } from "@/features/orders/client";
 import type { DayOrders, OrderRecord } from "@/features/orders/contract";
-import { dayOrdersScreen, shownDay } from "@/features/orders/presentation";
+import { dayOrdersScreen } from "@/features/orders/presentation";
 
 function order(overrides: Partial<OrderRecord> = {}): OrderRecord {
 	return {
@@ -136,38 +137,37 @@ describe("orders view", () => {
 	});
 });
 
-describe("the day an Orders page shows", () => {
-	it("is the picked day for admins and always today for managers", () => {
-		expect(shownDay("admin", "2026-07-10", "2026-07-17")).toBe("2026-07-10");
-		expect(shownDay("admin", null, "2026-07-17")).toBe("2026-07-17");
-		expect(shownDay("manager", "2026-07-10", "2026-07-17")).toBe("2026-07-17");
-	});
-});
-
 describe("the Orders page for a day's query", () => {
 	const yesterday: DayOrders = { day: "2026-07-16", today: "2026-07-17", orders: [order()] };
 
-	function observe(queryFn: (day: string) => Promise<DayOrders>) {
-		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-		const options = (day: string) => ({
-			queryKey: ["orders", day],
-			queryFn: () => queryFn(day),
-			placeholderData: keepPreviousData,
+	/** The page's real query, with the server answering each day's orders from `read`. */
+	function observe(read: (day: string) => Promise<DayOrders>) {
+		vi.stubGlobal("fetch", async (url: string) => {
+			const day = new URL(url, "http://shop").searchParams.get("date") ?? "";
+			try {
+				return Response.json({ data: await read(day), readAt: Date.now() });
+			} catch {
+				return new Response(null, { status: 500 });
+			}
 		});
-		const observer = new QueryObserver<DayOrders>(client, options(yesterday.day));
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const observer = new QueryObserver(client, ordersPageQuery(yesterday.day));
 		const unsubscribe = observer.subscribe(() => undefined);
 		return {
 			observer,
-			showDay: (day: string) => observer.setOptions(options(day)),
+			showDay: (day: string) => observer.setOptions(ordersPageQuery(day)),
 			screen: () => dayOrdersScreen(observer.getCurrentResult()),
-			unsubscribe,
+			unsubscribe: () => {
+				unsubscribe();
+				vi.unstubAllGlobals();
+			},
 		};
 	}
 
 	it("shows a day that failed to load as failed, not as a day without orders", async () => {
 		const page = observe(async (day) => {
 			if (day === yesterday.day) return yesterday;
-			throw new Error("GET /api/orders failed (500)");
+			throw new Error("server error");
 		});
 		await vi.waitFor(() => expect(page.screen().status).toBe("ready"));
 

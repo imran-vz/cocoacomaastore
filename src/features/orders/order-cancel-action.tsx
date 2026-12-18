@@ -7,8 +7,9 @@ import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MAX_CANCELLATION_REASON_LENGTH } from "@/features/inventory/shapes";
 import type { FindOrderToggle } from "@/features/orders/cocoa-daybook";
-import { type CancelOrderHandler, MAX_ORDER_CANCELLATION_REASON_LENGTH } from "@/features/orders/contract";
+import type { CancelOrderHandler } from "@/features/orders/contract";
 import type { OrderView } from "@/features/orders/presentation";
 
 const NO_REASON = "none";
@@ -102,7 +103,7 @@ export function OrderCancelAction({
 								id={otherReasonId}
 								autoComplete="off"
 								value={otherReason}
-								maxLength={MAX_ORDER_CANCELLATION_REASON_LENGTH}
+								maxLength={MAX_CANCELLATION_REASON_LENGTH}
 								onChange={(event) => setOtherReason(event.target.value)}
 							/>
 						</div>

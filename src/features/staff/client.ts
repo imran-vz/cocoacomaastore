@@ -1,9 +1,10 @@
-import type { StaffAccount } from "@/features/staff/queries";
+import type { StaffAccount } from "@/features/staff/schemas";
 import { STAFF_TAGS } from "@/features/staff/tags";
-import { snapshotQuery } from "@/lib/snapshot-query";
+import { snapshotEndpoint, snapshotQuery } from "@/lib/snapshot";
 
-/** Served by src/app/api/admin/staff/route.ts. */
-export const staffAccountsQuery = snapshotQuery<StaffAccount[]>("/api/admin/staff", {
+export const staffAccountsEndpoint = snapshotEndpoint<StaffAccount[]>("/api/admin/staff");
+
+export const staffAccountsQuery = snapshotQuery(staffAccountsEndpoint, {
 	queryKey: ["staff", "accounts"],
 	tags: STAFF_TAGS,
 });

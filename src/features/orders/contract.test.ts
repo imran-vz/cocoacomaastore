@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { MAX_CANCELLATION_REASON_LENGTH } from "@/features/inventory/shapes";
 import {
 	cancelOrderSchema,
 	createOrderSchema,
-	MAX_ORDER_CANCELLATION_REASON_LENGTH,
 	sanitizeCustomerName,
 	serializeOrderSubmission,
 } from "@/features/orders/contract";
@@ -98,7 +98,7 @@ describe("order request", () => {
 
 describe("cancellation request", () => {
 	it("accepts the longest reason whose audit note still fits", () => {
-		const reason = "x".repeat(MAX_ORDER_CANCELLATION_REASON_LENGTH);
+		const reason = "x".repeat(MAX_CANCELLATION_REASON_LENGTH);
 		expect(cancelOrderSchema.parse({ orderId: 1, reason })).toEqual({ orderId: 1, reason });
 		expect(cancelOrderSchema.safeParse({ orderId: 1, reason: `${reason}x` }).success).toBe(false);
 	});

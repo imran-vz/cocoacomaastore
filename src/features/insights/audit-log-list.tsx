@@ -67,7 +67,7 @@ export default function AuditLogList({
 								<>
 									{log.action === "order_cancelled" ? (
 										<Badge variant="destructive" className="mr-1.5 align-[1px]">
-											Cancelled
+											{ACTION_LABELS.order_cancelled}
 										</Badge>
 									) : null}
 									{logMeta(log)}

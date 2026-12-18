@@ -1,11 +1,12 @@
 "use server";
 
-import { and, asc, eq, inArray, max, sql } from "drizzle-orm";
+import { and, eq, inArray, max, sql } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
-import { dessertComboItemsTable, dessertCombosTable, dessertsTable } from "@/db/schema";
+import { DESSERT_NAME_UNIQUE, dessertComboItemsTable, dessertCombosTable, dessertsTable } from "@/db/schema";
 import { staffAction } from "@/features/access/action";
 import { moveInSellOrder, sequencesFor } from "@/features/catalog/dessert-order";
-import { removedFromCatalog } from "@/features/catalog/rules";
+import { type LockedDessert, lockCombos, lockDesserts } from "@/features/catalog/locks";
+import { comboSaleProblems, removedFromCatalog } from "@/features/catalog/rules";
 import {
 	type ComboInput,
 	comboIdSchema,
@@ -18,24 +19,18 @@ import {
 	type MoveDirection,
 	moveDessertSchema,
 } from "@/features/catalog/schemas";
+import { bySellOrder } from "@/features/catalog/sell-order";
 import { COMBO_TAGS, DESSERT_TAGS } from "@/features/catalog/tags";
-import { causeChain, UserFacingError } from "@/lib/errors";
+import { isUniqueViolation, UserFacingError } from "@/lib/errors";
 import { formatList } from "@/lib/format";
-import { stripMarkup } from "@/lib/sanitize";
-import { writeAndRefresh } from "@/server/effect/write-and-refresh";
-
-const UNIQUE_VIOLATION = "23505";
+import { writeAndRefresh } from "@/server/write-and-refresh";
 
 async function withUniqueDessertName<A>(run: () => Promise<A>): Promise<A> {
 	try {
 		return await run();
 	} catch (error) {
-		for (const link of causeChain(error)) {
-			if ((link as { code?: unknown }).code === UNIQUE_VIOLATION) {
-				throw new UserFacingError("A dessert with this name already exists");
-			}
-		}
-		throw error;
+		if (!isUniqueViolation(error, DESSERT_NAME_UNIQUE)) throw error;
+		throw new UserFacingError("A dessert with this name already exists");
 	}
 }
 
@@ -59,16 +54,6 @@ async function updateLiveCombo(db: Updater, id: number, changes: Partial<typeof 
 		.where(and(eq(dessertCombosTable.id, id), eq(dessertCombosTable.isDeleted, false)))
 		.returning({ id: dessertCombosTable.id });
 	if (updated.length === 0) throw new UserFacingError("This combo has been deleted");
-}
-
-/** A dessert as stored. Unlimited stock never runs out, so it clears "out of stock". */
-function dessertValues(input: DessertInput) {
-	const { description, ...fields } = dessertInputSchema.parse(input);
-	return {
-		...fields,
-		isOutOfStock: fields.isOutOfStock && !fields.hasUnlimitedStock,
-		description: description ? stripMarkup(description) : null,
-	};
 }
 
 /**
@@ -99,10 +84,41 @@ async function refuseKindChangeUnderListedCombos(
 	);
 }
 
+/**
+ * Refuses a combo built on desserts it could never sell: removed ones, or ones of the wrong kind for
+ * their slot (`comboSaleProblems`). Hidden or out-of-stock desserts only keep it off sale for now.
+ */
+function refuseUnsaveableParts(
+	combo: { baseDessertId: number; addOns: readonly { dessertId: number }[] },
+	byId: ReadonlyMap<number, LockedDessert>,
+) {
+	const ids = [combo.baseDessertId, ...combo.addOns.map(({ dessertId }) => dessertId)];
+	const [base, ...addOns] = ids.map((id) => byId.get(id));
+	const problems = comboSaleProblems(base, addOns);
+	const removed = problems.flatMap(({ dessert, slot, problem }) =>
+		problem === "removed" ? [dessert?.name ?? `Dessert #${ids[slot]}`] : [],
+	);
+	if (removed.length > 0) {
+		const fix =
+			removed.length === 1
+				? "Pick another dessert or take it out of the combo."
+				: "Pick other desserts or take them out of the combo.";
+		throw new UserFacingError(`${removedFromCatalog(removed)}. ${fix}`);
+	}
+	const misplaced = problems.find(({ problem }) => problem === "wrong-kind");
+	if (misplaced) {
+		throw new UserFacingError(
+			misplaced.slot === 0
+				? "The base must be a dessert, not an add-on"
+				: "Every add-on must be a dessert of the Add-on type",
+		);
+	}
+}
+
 /** Adds a dessert on sale, at the end of the Sell-screen order. */
 export const createDessert = staffAction(async (_user, input: DessertInput) => {
-	const values = dessertValues(input);
-	await writeAndRefresh("create dessert", DESSERT_TAGS, (db) =>
+	const values = dessertInputSchema.parse(input);
+	await writeAndRefresh(DESSERT_TAGS, (db) =>
 		withUniqueDessertName(() =>
 			db.transaction(async (tx) => {
 				const [last] = await tx
@@ -117,8 +133,8 @@ export const createDessert = staffAction(async (_user, input: DessertInput) => {
 
 export const updateDessert = staffAction(async (_user, id: number, input: DessertInput) => {
 	const dessertId = dessertIdSchema.parse(id);
-	const values = dessertValues(input);
-	await writeAndRefresh("update dessert", DESSERT_TAGS, (db) =>
+	const values = dessertInputSchema.parse(input);
+	await writeAndRefresh(DESSERT_TAGS, (db) =>
 		withUniqueDessertName(() =>
 			db.transaction(async (tx) => {
 				const [current] = await tx
@@ -138,13 +154,13 @@ export const updateDessert = staffAction(async (_user, id: number, input: Desser
 /** Removes a dessert from the catalog. Its name is free to reuse: names are unique among undeleted desserts only. */
 export const deleteDessert = staffAction(async (_user, id: number) => {
 	const dessertId = dessertIdSchema.parse(id);
-	await writeAndRefresh("delete dessert", DESSERT_TAGS, (db) => updateLiveDessert(db, dessertId, { isDeleted: true }));
+	await writeAndRefresh(DESSERT_TAGS, (db) => updateLiveDessert(db, dessertId, { isDeleted: true }));
 });
 
 /** Puts a dessert on the Sell screen or takes it off. Putting it back on also clears "out of stock". */
 export const setDessertListed = staffAction(async (_user, id: number, enabled: boolean) => {
 	const listing = listingSchema.parse({ id, enabled });
-	await writeAndRefresh("list dessert", DESSERT_TAGS, (db) =>
+	await writeAndRefresh(DESSERT_TAGS, (db) =>
 		updateLiveDessert(db, listing.id, {
 			enabled: listing.enabled,
 			...(listing.enabled ? { isOutOfStock: false } : {}),
@@ -154,28 +170,24 @@ export const setDessertListed = staffAction(async (_user, id: number, enabled: b
 
 export const restockDessert = staffAction(async (_user, id: number) => {
 	const dessertId = dessertIdSchema.parse(id);
-	await writeAndRefresh("restock dessert", DESSERT_TAGS, (db) =>
-		updateLiveDessert(db, dessertId, { isOutOfStock: false }),
-	);
+	await writeAndRefresh(DESSERT_TAGS, (db) => updateLiveDessert(db, dessertId, { isOutOfStock: false }));
 });
 
 export const hideAllDesserts = staffAction(async () => {
-	await writeAndRefresh("hide all desserts", DESSERT_TAGS, (db) =>
-		db.update(dessertsTable).set({ enabled: false }).where(eq(dessertsTable.isDeleted, false)),
+	await writeAndRefresh(DESSERT_TAGS, (db) =>
+		db.transaction(async (tx) => {
+			await lockDesserts(tx, "all", "update");
+			await tx.update(dessertsTable).set({ enabled: false }).where(eq(dessertsTable.isDeleted, false));
+		}),
 	);
 });
 
 /** Moves a dessert on sale up, down, to the top or to the bottom of the Sell-screen order. */
 export const moveDessert = staffAction(async (_user, id: number, direction: MoveDirection) => {
 	const move = moveDessertSchema.parse({ id, direction });
-	await writeAndRefresh("move dessert", DESSERT_TAGS, (db) =>
+	await writeAndRefresh(DESSERT_TAGS, (db) =>
 		db.transaction(async (tx) => {
-			const listed = await tx
-				.select({ id: dessertsTable.id, enabled: dessertsTable.enabled, sequence: dessertsTable.sequence })
-				.from(dessertsTable)
-				.where(eq(dessertsTable.isDeleted, false))
-				.orderBy(asc(dessertsTable.sequence), asc(dessertsTable.id))
-				.for("update");
+			const listed = (await lockDesserts(tx, "all", "update")).sort(bySellOrder);
 
 			const moved = moveInSellOrder(listed, move.id, move.direction);
 			if (!moved) throw new UserFacingError("Only desserts on sale can be reordered");
@@ -199,48 +211,15 @@ export const moveDessert = staffAction(async (_user, id: number, direction: Move
 /** Creates or updates a combo together with its add-ons; returns its id. */
 export const saveCombo = staffAction(async (_user, input: ComboInput) => {
 	const combo = comboInputSchema.parse(input);
-	return writeAndRefresh("save combo", COMBO_TAGS, (db) =>
+	return writeAndRefresh(COMBO_TAGS, (db) =>
 		db.transaction(async (tx) => {
-			// Order saves take the combo lock before locking its desserts.
 			if (combo.id !== undefined) {
-				const [current] = await tx
-					.select({ id: dessertCombosTable.id })
-					.from(dessertCombosTable)
-					.where(and(eq(dessertCombosTable.id, combo.id), eq(dessertCombosTable.isDeleted, false)))
-					.for("no key update");
-				if (!current) throw new UserFacingError("This combo has been deleted");
+				const { combos } = await lockCombos(tx, [combo.id]);
+				if (!combos[0] || combos[0].isDeleted) throw new UserFacingError("This combo has been deleted");
 			}
-
-			const dessertIds = [combo.baseDessertId, ...combo.addOns.map(({ dessertId }) => dessertId)];
-			const desserts = await tx
-				.select({
-					id: dessertsTable.id,
-					name: dessertsTable.name,
-					kind: dessertsTable.kind,
-					isDeleted: dessertsTable.isDeleted,
-				})
-				.from(dessertsTable)
-				.where(inArray(dessertsTable.id, dessertIds))
-				.orderBy(asc(dessertsTable.id))
-				.for("share");
-			const byId = new Map(desserts.map((dessert) => [dessert.id, dessert]));
-			const removed = dessertIds.flatMap((id) => {
-				const dessert = byId.get(id);
-				return dessert && !dessert.isDeleted ? [] : [dessert?.name ?? `Dessert #${id}`];
-			});
-			if (removed.length > 0) {
-				const fix =
-					removed.length === 1
-						? "Pick another dessert or take it out of the combo."
-						: "Pick other desserts or take them out of the combo.";
-				throw new UserFacingError(`${removedFromCatalog(removed)}. ${fix}`);
-			}
-			if (byId.get(combo.baseDessertId)?.kind !== "base") {
-				throw new UserFacingError("The base must be a dessert, not an add-on");
-			}
-			if (combo.addOns.some(({ dessertId }) => byId.get(dessertId)?.kind !== "modifier")) {
-				throw new UserFacingError("Every add-on must be a dessert of the Add-on type");
-			}
+			const addOnIds = combo.addOns.map(({ dessertId }) => dessertId);
+			const desserts = await lockDesserts(tx, [combo.baseDessertId, ...addOnIds], "share");
+			refuseUnsaveableParts(combo, new Map(desserts.map((dessert) => [dessert.id, dessert])));
 
 			const fields = {
 				name: combo.name,
@@ -270,12 +249,10 @@ export const saveCombo = staffAction(async (_user, input: ComboInput) => {
 
 export const setComboListed = staffAction(async (_user, id: number, enabled: boolean) => {
 	const listing = listingSchema.parse({ id, enabled });
-	await writeAndRefresh("list combo", COMBO_TAGS, (db) =>
-		updateLiveCombo(db, listing.id, { enabled: listing.enabled }),
-	);
+	await writeAndRefresh(COMBO_TAGS, (db) => updateLiveCombo(db, listing.id, { enabled: listing.enabled }));
 });
 
 export const deleteCombo = staffAction(async (_user, id: number) => {
 	const comboId = comboIdSchema.parse(id);
-	await writeAndRefresh("delete combo", COMBO_TAGS, (db) => updateLiveCombo(db, comboId, { isDeleted: true }));
+	await writeAndRefresh(COMBO_TAGS, (db) => updateLiveCombo(db, comboId, { isDeleted: true }));
 });

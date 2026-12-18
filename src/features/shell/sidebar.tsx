@@ -4,7 +4,7 @@ import { ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { BRAND_NAME, BrandLogo, BrandWordmark } from "@/components/ui/brand";
+import { BrandLogo, BrandWordmark } from "@/components/ui/brand";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
 	Sidebar,
@@ -25,6 +25,7 @@ import {
 import { AREA_LABEL, homeOf, type StaffUser } from "@/features/access/area";
 import { AccountMenu, UserAvatar } from "@/features/shell/account-menu";
 import { isLinkActive, sidebarFor } from "@/features/shell/routes";
+import { BRAND_NAME } from "@/lib/brand";
 
 /** The admin's navigation from md up; below md the admin uses the top bar and tab bar. */
 export function AppSidebar({ user }: { user: StaffUser }) {

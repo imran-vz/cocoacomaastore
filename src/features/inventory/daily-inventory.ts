@@ -6,10 +6,10 @@ import type { AppDatabase } from "@/db";
 import { db } from "@/db";
 import { dailyDessertInventoryTable, dessertsTable, inventoryAuditLogTable } from "@/db/schema";
 import { requireStaff } from "@/features/access/session";
-import { sellOrder } from "@/features/catalog/queries";
+import { sellOrder } from "@/features/catalog/sell-order";
 import type { StockUpdate } from "@/features/inventory/schemas";
 import type { DayInventory, DessertStock, StockChanges } from "@/features/inventory/shapes";
-import { lockDayStock, writeStockCounts } from "@/features/inventory/stock-ledger";
+import { lockOrCreateDayStock, writeStockCounts } from "@/features/inventory/stock-ledger";
 import { dayInventoryTags } from "@/features/inventory/tags";
 import { CacheTag, TAGGED_READ_REVALIDATE_SECONDS } from "@/lib/cache-tags";
 import { analyticsDate, type DayKey, dayKeyOf } from "@/lib/shop-calendar";
@@ -48,18 +48,15 @@ export async function setStockWithAudit(
 	database: AppDatabase,
 	{ dayKey, updates, userId }: { dayKey: DayKey; updates: readonly StockUpdate[]; userId: string },
 ): Promise<StockSaveResult> {
-	const day = analyticsDate(dayKey);
-	const sortedDessertIds = updates.map(({ dessertId }) => dessertId).sort((left, right) => left - right);
-
 	try {
 		return await database.transaction(async (tx) => {
 			const now = new Date();
-			await tx
-				.insert(dailyDessertInventoryTable)
-				.values(sortedDessertIds.map((dessertId) => ({ day, dessertId, quantity: 0, updatedAt: now })))
-				.onConflictDoNothing({ target: [dailyDessertInventoryTable.day, dailyDessertInventoryTable.dessertId] });
-
-			const stock = await lockDayStock(tx, dayKey, sortedDessertIds);
+			const stock = await lockOrCreateDayStock(
+				tx,
+				dayKey,
+				updates.map(({ dessertId }) => dessertId),
+				now,
+			);
 			const conflictedIds = updates.flatMap(({ dessertId, expectedQuantity }) => {
 				const actualQuantity = stock.get(dessertId);
 				if (actualQuantity === undefined) throw new Error("Failed to lock every requested inventory row");

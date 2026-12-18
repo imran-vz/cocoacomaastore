@@ -122,7 +122,7 @@ function DessertFields({ dessert, otherNames }: { dessert: Dessert | null; other
 							onChange={(e) => field.handleChange(e.target.value)}
 							onBlur={field.handleBlur}
 						/>
-						{hint && <p className="text-sm font-medium text-warning">{hint.message}</p>}
+						{hint && <p className="text-sm font-medium text-warning">{hint}</p>}
 						{field.state.meta.errors.length > 0 && (
 							<p className="text-sm text-destructive">{fieldErrors(field.state.meta.errors)}</p>
 						)}

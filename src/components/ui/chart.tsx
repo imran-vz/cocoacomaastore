@@ -5,7 +5,6 @@ import * as RechartsPrimitive from "recharts";
 
 import { cn } from "@/lib/utils";
 
-/** A Recharts chart that fills its box, with axis ticks, grid and cursor in the theme colours. */
 function ChartContainer({
 	className,
 	children,

@@ -1,5 +1,5 @@
-import { snapshotRoute, staffRoute } from "@/features/access/route";
+import { snapshotRoute } from "@/features/access/route";
+import { dayOrdersEndpoint } from "@/features/orders/client";
 import { getDayOrders } from "@/features/orders/queries";
-import { parseDayKey } from "@/lib/shop-calendar";
 
-export const GET = snapshotRoute(staffRoute, getDayOrders, { param: "date", parse: parseDayKey });
+export const GET = snapshotRoute(dayOrdersEndpoint, "staff", getDayOrders);

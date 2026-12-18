@@ -1,12 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
-import type { CreateOrderInput } from "@/features/orders/contract";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type CreateOrderInput, orderTotalCents } from "@/features/orders/contract";
 import type { CartLine } from "@/features/pos/cart";
 import {
 	createOrderSubmitter,
 	deliveryFeeCents,
 	type OrderDraft,
 	orderCopyText,
-	orderTotalCents,
 	upiPaymentLink,
 } from "@/features/pos/checkout";
 
@@ -26,9 +25,16 @@ const draft: OrderDraft = { lines: [brownies, blast], customerName: "  Ada  ", d
 
 const saved = { ok: true as const, data: { orderId: 42, day: "2026-07-17", replayed: false } };
 
+afterEach(() => {
+	vi.restoreAllMocks();
+});
+
 function submitterWith(saveOrder: SaveOrder) {
 	let next = 0;
-	return createOrderSubmitter(saveOrder, () => `submission-${++next}`);
+	vi.spyOn(globalThis.crypto, "randomUUID").mockImplementation(
+		() => `submission-${++next}` as ReturnType<Crypto["randomUUID"]>,
+	);
+	return createOrderSubmitter(saveOrder);
 }
 
 function sentIds(saveOrder: ReturnType<typeof vi.fn>) {

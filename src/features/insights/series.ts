@@ -20,12 +20,10 @@ const NO_SALES: Totals = { revenue: 0, orders: 0 };
 /** The days a series covers, inclusive: what a report reads totals for. */
 export type DayRange = { first: DayKey; last: DayKey };
 
-/** The days of the trend ending on `day`. */
 export function dayTrendRange(day: DayKey): DayRange {
 	return { first: addDays(day, 1 - TREND_DAYS), last: day };
 }
 
-/** The days of `month` that its Business Weeks are cut from. */
 export function businessWeeksRange(month: MonthKey): DayRange {
 	return { first: monthFirstDay(month), last: monthLastDay(month) };
 }

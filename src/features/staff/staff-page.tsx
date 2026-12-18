@@ -12,15 +12,16 @@ import { ListRow, ListRowTile, ListSection, RecordList, RecordListSkeleton } fro
 import { PageHeader, PageHeaderAction, PageHeaderSkeleton } from "@/components/ui/page-header";
 import { SectionHeadingSkeleton } from "@/components/ui/section-heading";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AREA_LABEL, type Area } from "@/features/access/area";
+import { AREA_LABEL, AREAS, type Area } from "@/features/access/area";
 import { PASSWORD_HINT, PASSWORD_LENGTH } from "@/features/access/password";
-import { usePageTitle } from "@/features/shell/use-page-chrome";
+import { PasswordField } from "@/features/access/password-field";
+import { usePageInfo } from "@/features/shell/use-page-chrome";
 import { createStaffAccount, deleteStaffAccount } from "@/features/staff/actions";
 import { staffAccountsQuery } from "@/features/staff/client";
-import type { StaffAccount } from "@/features/staff/queries";
+import type { StaffAccount } from "@/features/staff/schemas";
 import { useRunAction } from "@/lib/action-result";
 import { formatDate, formatInitials } from "@/lib/format";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
+import type { ServerSnapshot } from "@/lib/snapshot";
 import { useSeededQuery } from "@/lib/use-seeded-query";
 
 const EMPTY_FORM = { name: "", email: "", password: "", area: "manager" as Area };
@@ -35,7 +36,7 @@ export function StaffPage({
 }) {
 	const { data: staff } = useSeededQuery(staffAccountsQuery, use(accounts));
 	const [addOpen, setAddOpen] = useState(false);
-	const title = usePageTitle();
+	const { title, description } = usePageInfo();
 
 	return (
 		<div className="w-full">
@@ -43,7 +44,7 @@ export function StaffPage({
 
 			<PageHeader
 				title={title}
-				description="Who can sign in to the counter."
+				description={description}
 				action={<PageHeaderAction icon={Plus} label="Add manager" onClick={() => setAddOpen(true)} />}
 			/>
 
@@ -93,7 +94,6 @@ function AddStaffFields() {
 	const nameId = useId();
 	const emailId = useId();
 	const passwordId = useId();
-	const passwordHintId = useId();
 	const areaId = useId();
 	const [form, setForm] = useState(EMPTY_FORM);
 	useFormSheet({
@@ -124,23 +124,15 @@ function AddStaffFields() {
 					required
 				/>
 			</div>
-			<div className="space-y-2">
-				<Label htmlFor={passwordId}>Password</Label>
-				<Input
-					id={passwordId}
-					type="password"
-					value={form.password}
-					onChange={(e) => setForm({ ...form, password: e.target.value })}
-					autoComplete="new-password"
-					minLength={PASSWORD_LENGTH.min}
-					maxLength={PASSWORD_LENGTH.max}
-					aria-describedby={passwordHintId}
-					required
-				/>
-				<p id={passwordHintId} className="text-meta text-muted-foreground">
-					{PASSWORD_HINT}
-				</p>
-			</div>
+			<PasswordField
+				id={passwordId}
+				label="Password"
+				value={form.password}
+				onChange={(password) => setForm({ ...form, password })}
+				autoComplete="new-password"
+				minLength={PASSWORD_LENGTH.min}
+				hint={PASSWORD_HINT}
+			/>
 			<div className="space-y-2">
 				<Label htmlFor={areaId}>Role</Label>
 				<Select value={form.area} onValueChange={(value) => setForm({ ...form, area: value as Area })}>
@@ -148,8 +140,11 @@ function AddStaffFields() {
 						<SelectValue>{AREA_LABEL[form.area]}</SelectValue>
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value="manager">{AREA_LABEL.manager}</SelectItem>
-						<SelectItem value="admin">{AREA_LABEL.admin}</SelectItem>
+						{AREAS.map((area) => (
+							<SelectItem key={area} value={area}>
+								{AREA_LABEL[area]}
+							</SelectItem>
+						))}
 					</SelectContent>
 				</Select>
 				<p className="text-meta text-muted-foreground">
@@ -184,7 +179,7 @@ function DeleteStaffButton({ account }: { account: StaffAccount }) {
 				onOpenChange={setConfirmOpen}
 				title={`Delete ${account.name}?`}
 				description={`${account.email} can no longer sign in to the counter.`}
-				confirmLabel={account.area === "admin" ? "Delete admin" : "Delete manager"}
+				confirmLabel={`Delete ${AREA_LABEL[account.area].toLowerCase()}`}
 				pendingLabel="Deleting…"
 				onConfirm={handleDelete}
 			/>
@@ -192,7 +187,6 @@ function DeleteStaffButton({ account }: { account: StaffAccount }) {
 	);
 }
 
-/** The Managers page while it loads. */
 export function StaffSkeleton() {
 	return (
 		<div aria-hidden="true">

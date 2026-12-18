@@ -42,7 +42,7 @@ Public signup is disabled. After the first administrator exists, create later ac
 | Optional Trigger.dev workflows | `TRIGGER_SECRET_KEY` | Required for the Trigger.dev workflows below, not for core web application startup. The Trigger.dev project is set in `trigger.config.ts`. |
 | Optional Supabase clone source | `SUPABASE_DATABASE_URL` | Read by `pnpm db:clone:supabase`; see below. |
 | One-time administrator bootstrap | `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `COCOACOMAA_BOOTSTRAP_ADMIN_ACKNOWLEDGE_SHARED_DATABASE` | Export only for one invocation and unset immediately afterward. Never persist these values in `.env`. |
-| One-time operator inputs | `CONFIRM_CLONE`, `ORDER_COLUMNS_DATABASE_URL`, `ORDER_COLUMNS_CONFIRMATION_TOKEN`, `COCOACOMAA_ORDER_COLUMNS_ACKNOWLEDGEMENT` | Set for one command only: the Supabase clone below and the order columns cutover runbook. |
+| One-time operator input | `CONFIRM_CLONE` | Set for one command only: the Supabase clone below. |
 
 The tracked `.env.example` contains placeholders only. `NODE_ENV` is runtime-managed and does not belong in local configuration.
 
@@ -89,8 +89,6 @@ Rerunning with the same existing administrator email is a no-op and does not res
 
 This repository does not currently expose or support versioned Drizzle migration commands. Existing databases were established with `drizzle-kit push` and do not have an adopted migration ledger. In particular, any generated `0000` full-schema baseline is for review only and must never be applied to an existing database. Adopting migrations later requires a separate operator-approved project covering backups, exact schema comparison, migration-ledger baselining, replay against disposable databases, and a reviewed rollout procedure.
 
-The populated order-table transition has a dedicated, guarded [order columns cutover runbook](docs/order-columns-cutover.md). It performs the required nullable staging, deterministic backfill, verification, and final constraints without adopting the untrusted baseline as a migration ledger.
-
 To clone the Supabase `public` schema into local PostgreSQL, configure `SUPABASE_DATABASE_URL`, then run:
 
 ```sh
@@ -111,7 +109,7 @@ pnpm analytics:trigger:monthly
 ```
 
 - `trigger:dev` runs tasks locally.
-- `trigger:deploy` deploys tasks and declarative schedules.
+- `trigger:deploy` deploys tasks and declarative schedules. The tasks bundle their own copy of the app code they import (the sale rule in `src/features/orders/sales.ts`, the compile in `src/features/insights/`, `src/lib/shop-calendar.ts`, `src/db/schema.ts`), so redeploy them whenever those change, or closed days will be compiled by the old rules.
 - `analytics:trigger:daily` requests the daily closed-day repair window on demand.
 - `analytics:trigger:monthly` requests monthly analytics compilation on demand.
 

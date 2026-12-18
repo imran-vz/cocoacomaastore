@@ -20,9 +20,9 @@ describe("combo sale rules", () => {
 		expect(
 			comboSaleProblems(base, [{ ...addOn, isOutOfStock: true }, removedAndHidden, { ...base, name: "Cake" }]),
 		).toEqual([
-			{ dessert: expect.objectContaining({ name: "Nutella" }), problem: "out-of-stock" },
-			{ dessert: removedAndHidden, problem: "removed" },
-			{ dessert: expect.objectContaining({ name: "Cake" }), problem: "wrong-kind" },
+			{ dessert: expect.objectContaining({ name: "Nutella" }), slot: 1, problem: "out-of-stock" },
+			{ dessert: removedAndHidden, slot: 2, problem: "removed" },
+			{ dessert: expect.objectContaining({ name: "Cake" }), slot: 3, problem: "wrong-kind" },
 		]);
 		expect(isComboOnSale(combo, base, [{ ...addOn, enabled: false }])).toBe(false);
 	});

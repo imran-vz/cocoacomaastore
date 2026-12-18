@@ -34,7 +34,6 @@ export type SettleOptions = {
 	duration?: number;
 	/** Runs when the flash ends on its own, not when something interrupts it. */
 	onComplete?: () => void;
-	/** Read out by screen readers. */
 	announcement?: string;
 };
 
@@ -138,7 +137,6 @@ export function ensureLiveRegions() {
 	}
 }
 
-/** Reads `message` out once through the app's live region. */
 function announce(message: string, assertive = false) {
 	if (typeof document === "undefined") return;
 	ensureLiveRegions();

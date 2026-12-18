@@ -19,7 +19,7 @@ import {
 import { ProductGrid } from "@/features/pos/product-grid";
 import { usePosCart } from "@/features/pos/use-pos-cart";
 import type { CheckoutUpiAccount } from "@/features/upi/shapes";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
+import type { ServerSnapshot } from "@/lib/snapshot";
 import { cn } from "@/lib/utils";
 
 type PaneFrame = { left: number; width: number };
@@ -80,8 +80,8 @@ export function PosHome({
 	const allDesserts = use(desserts);
 	const paymentAccounts = use(upiAccounts);
 	const allCombos = use(combos);
-	const { quantityByDessertId: stock } = useTodayInventory(use(inventory));
-	const cart = usePosCart(stock);
+	const { storedCount: stock, refresh: refreshStock } = useTodayInventory(use(inventory));
+	const cart = usePosCart(stock, refreshStock);
 	const [searchQuery, setSearchQuery] = useState("");
 
 	const baseDesserts = allDesserts.filter((dessert) => dessert.kind === "base");

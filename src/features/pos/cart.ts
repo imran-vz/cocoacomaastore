@@ -1,5 +1,6 @@
 import type { ComboWithDetails, Dessert } from "@/features/catalog/queries";
 import { comboPriceOf } from "@/features/catalog/rules";
+import { type StoredCount, tracksStock } from "@/features/inventory/shapes";
 import { MAX_ORDER_LINE_QUANTITY, type OrderRequestLine } from "@/features/orders/contract";
 
 /**
@@ -24,11 +25,16 @@ export type SellableCombo = Pick<ComboWithDetails, "id" | "name" | "baseDessertI
 	items: readonly { quantity: number; dessert: { price: number } }[];
 };
 
-/** Today's stored count per dessert; a dessert without an entry has none. */
-export type StockCounts = ReadonlyMap<number, number>;
-
 /** A tile on the Sell grid. A dessert tile adds the plain dessert; a combo tile adds the combo. */
 export type TileKey = `dessert:${number}` | `combo:${number}`;
+
+export function dessertTile(dessertId: number): TileKey {
+	return `dessert:${dessertId}`;
+}
+
+export function comboTile(comboId: number): TileKey {
+	return `combo:${comboId}`;
+}
 
 export type CartState = {
 	lines: CartLine[];
@@ -44,9 +50,10 @@ export type CartState = {
 };
 
 export type CartEvent =
-	| { type: "add-dessert"; dessert: SellableDessert; stock: StockCounts }
-	| { type: "add-combo"; combo: SellableCombo; stock: StockCounts }
-	| { type: "step-line"; cartLineId: string; delta: 1 | -1; stock: StockCounts }
+	/** `cartLineId` names the line if the add starts a new one. */
+	| { type: "add-dessert"; dessert: SellableDessert; stock: StoredCount; cartLineId: string }
+	| { type: "add-combo"; combo: SellableCombo; stock: StoredCount; cartLineId: string }
+	| { type: "step-line"; cartLineId: string; delta: 1 | -1; stock: StoredCount }
 	| { type: "remove-line"; cartLineId: string }
 	| { type: "clear" }
 	| { type: "acknowledge-save"; savedLines: readonly CartLine[] };
@@ -56,32 +63,31 @@ export const emptyCart: CartState = { lines: [], version: 0, intentVersion: 0, r
 const QUANTITY_LIMIT_MESSAGE = `Quantity cannot be greater than ${MAX_ORDER_LINE_QUANTITY}`;
 
 export function tileKeyOf(line: CartLine): TileKey {
-	return line.comboId === undefined ? `dessert:${line.baseDessertId}` : `combo:${line.comboId}`;
+	return line.comboId === undefined ? dessertTile(line.baseDessertId) : comboTile(line.comboId);
 }
 
 /** How many more units of `baseDessertId` the cart can take today: its stored count less what the cart already uses. */
 export function remainingStock(
 	lines: readonly CartLine[],
 	baseDessert: { id: number; hasUnlimitedStock: boolean },
-	stock: StockCounts,
+	stock: StoredCount,
 ): number {
-	if (baseDessert.hasUnlimitedStock) return Number.POSITIVE_INFINITY;
+	if (!tracksStock(baseDessert)) return Number.POSITIVE_INFINITY;
 	const used = lines.reduce((sum, line) => (line.baseDessertId === baseDessert.id ? sum + line.quantity : sum), 0);
-	return (stock.get(baseDessert.id) ?? 0) - used;
+	return stock(baseDessert.id) - used;
 }
 
 /** Whether today's stored stock has any of `dessert` before the cart takes some. */
-export function isInStock(dessert: { id: number; hasUnlimitedStock: boolean }, stock: StockCounts): boolean {
+export function isInStock(dessert: { id: number; hasUnlimitedStock: boolean }, stock: StoredCount): boolean {
 	return remainingStock([], dessert, stock) > 0;
 }
 
-function outOfStockMessage(baseDessertId: number, stock: StockCounts): string {
-	const stored = stock.get(baseDessertId) ?? 0;
+function outOfStockMessage(baseDessertId: number, stock: StoredCount): string {
+	const stored = stock(baseDessertId);
 	return stored > 0 ? `Only ${stored} left` : "Out of stock — set today's inventory";
 }
 
-/** Why one more unit of `line` cannot be added, if it cannot. */
-function refusalToAddOne(lines: readonly CartLine[], line: CartLine, stock: StockCounts): string | undefined {
+function refusalToAddOne(lines: readonly CartLine[], line: CartLine, stock: StoredCount): string | undefined {
 	if (line.quantity >= MAX_ORDER_LINE_QUANTITY) return QUANTITY_LIMIT_MESSAGE;
 	if (remainingStock(lines, { id: line.baseDessertId, hasUnlimitedStock: line.hasUnlimitedStock }, stock) <= 0) {
 		return outOfStockMessage(line.baseDessertId, stock);
@@ -89,7 +95,7 @@ function refusalToAddOne(lines: readonly CartLine[], line: CartLine, stock: Stoc
 	return undefined;
 }
 
-export function canAddOne(lines: readonly CartLine[], line: CartLine, stock: StockCounts): boolean {
+export function canAddOne(lines: readonly CartLine[], line: CartLine, stock: StoredCount): boolean {
 	return refusalToAddOne(lines, line, stock) === undefined;
 }
 
@@ -107,7 +113,7 @@ function refused(state: CartState, message: string, tile?: TileKey): CartState {
 	return { ...state, rejection: { id: (state.rejection?.id ?? 0) + 1, message, tile } };
 }
 
-function addOne(state: CartState, candidate: CartLine, stock: StockCounts): CartState {
+function addOne(state: CartState, candidate: CartLine, stock: StoredCount): CartState {
 	const tile = tileKeyOf(candidate);
 	const existing = state.lines.find((line) => tileKeyOf(line) === tile);
 	const refusal = refusalToAddOne(state.lines, existing ?? { ...candidate, quantity: 0 }, stock);
@@ -129,10 +135,6 @@ function withoutSaved(lines: readonly CartLine[], savedLines: readonly CartLine[
 	});
 }
 
-function newLineId(): string {
-	return globalThis.crypto.randomUUID();
-}
-
 export function cartReducer(state: CartState, event: CartEvent): CartState {
 	switch (event.type) {
 		case "add-dessert": {
@@ -140,7 +142,7 @@ export function cartReducer(state: CartState, event: CartEvent): CartState {
 			return addOne(
 				state,
 				{
-					cartLineId: newLineId(),
+					cartLineId: event.cartLineId,
 					baseDessertId: dessert.id,
 					name: dessert.name,
 					hasUnlimitedStock: dessert.hasUnlimitedStock,
@@ -155,7 +157,7 @@ export function cartReducer(state: CartState, event: CartEvent): CartState {
 			return addOne(
 				state,
 				{
-					cartLineId: newLineId(),
+					cartLineId: event.cartLineId,
 					baseDessertId: combo.baseDessertId,
 					comboId: combo.id,
 					name: combo.name,
@@ -191,11 +193,6 @@ export function cartReducer(state: CartState, event: CartEvent): CartState {
 		case "acknowledge-save":
 			return { ...state, lines: withoutSaved(state.lines, event.savedLines), intentVersion: state.intentVersion + 1 };
 	}
-}
-
-/** What a line costs in paise. */
-export function lineTotalCents(line: CartLine): number {
-	return Math.round(line.unitPrice * 100) * line.quantity;
 }
 
 export function itemCount(lines: readonly CartLine[]): number {

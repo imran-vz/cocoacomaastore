@@ -8,8 +8,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, MoreMenuTrigger } 
 import { PageHeader, PageHeaderAction } from "@/components/ui/page-header";
 import { SegmentedControl, SegmentedLinks, segmentedTrackShapeClassName } from "@/components/ui/segmented-control";
 import type { Area } from "@/features/access/area";
-import { sectionHref, sectionViews } from "@/features/shell/routes";
-import { usePageTitle } from "@/features/shell/use-page-chrome";
+import { pageHref, sectionViews } from "@/features/shell/routes";
+import { usePageInfo } from "@/features/shell/use-page-chrome";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -28,9 +28,9 @@ export function readCatalogIntent(value: string | null | undefined): CatalogInte
 }
 
 /** "Desserts | Combos" switch shown under the Catalog title on both catalog pages. */
-export function CatalogLinks({ area, className }: { area: Area; className?: string }) {
+export function CatalogLinks({ area }: { area: Area }) {
 	return (
-		<div className={cn("w-full @2xl/main:max-w-xs", className)}>
+		<div className="w-full @2xl/main:max-w-xs">
 			<SegmentedLinks aria-label="Catalog sections" size="sm" items={sectionViews(area, "catalog")} />
 		</div>
 	);
@@ -71,8 +71,8 @@ export function CatalogHeader({
 	onHideAll,
 }: CatalogHeaderProps) {
 	const router = useRouter();
-	const title = usePageTitle();
-	const dessertsHref = (intent: CatalogIntent) => `${sectionHref(area, "catalog")}?${CATALOG_INTENT_PARAM}=${intent}`;
+	const { title } = usePageInfo();
+	const dessertsHref = (intent: CatalogIntent) => `${pageHref(area, "desserts")}?${CATALOG_INTENT_PARAM}=${intent}`;
 
 	return (
 		<PageHeader

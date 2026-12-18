@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-/** A search input with a leading icon and a clear button once it has text. */
 export function SearchField({
 	value,
 	onChange,

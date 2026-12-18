@@ -1,15 +1,15 @@
 import type { ComboCatalog, Dessert } from "@/features/catalog/queries";
 import { COMBO_READ_TAGS, DESSERT_TAGS } from "@/features/catalog/tags";
-import { snapshotQuery } from "@/lib/snapshot-query";
+import { snapshotEndpoint, snapshotQuery } from "@/lib/snapshot";
 
-/** Every dessert in the catalog, hidden ones included. Served by src/app/api/desserts/route.ts. */
-export const dessertsQuery = snapshotQuery<Dessert[]>("/api/desserts", {
-	queryKey: ["catalog", "desserts"],
-	tags: DESSERT_TAGS,
-});
+export const dessertsEndpoint = snapshotEndpoint<Dessert[]>("/api/desserts");
 
-/** Served by src/app/api/combos/route.ts. */
-export const comboCatalogQuery = snapshotQuery<ComboCatalog>("/api/combos", {
+/** Every dessert in the catalog, hidden ones included. */
+export const dessertsQuery = snapshotQuery(dessertsEndpoint, { queryKey: ["catalog", "desserts"], tags: DESSERT_TAGS });
+
+export const comboCatalogEndpoint = snapshotEndpoint<ComboCatalog>("/api/combos");
+
+export const comboCatalogQuery = snapshotQuery(comboCatalogEndpoint, {
 	queryKey: ["catalog", "combos"],
 	tags: COMBO_READ_TAGS,
 });

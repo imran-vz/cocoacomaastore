@@ -1,27 +1,21 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { AppDatabase, Transaction } from "@/db";
-import {
-	dessertComboItemsTable,
-	dessertCombosTable,
-	dessertsTable,
-	orderItemModifiersTable,
-	orderItemsTable,
-	ordersTable,
-} from "@/db/schema";
-import type { Dessert } from "@/features/catalog/queries";
+import { orderItemModifiersTable, orderItemsTable, ordersTable } from "@/db/schema";
+import { type LockedDessert, lockCombos, lockDesserts } from "@/features/catalog/locks";
 import { comboUnitPrice, isComboOnSale, isDessertOnSale } from "@/features/catalog/rules";
+import { tracksStock } from "@/features/inventory/shapes";
 import { returnOrderStock, takeOrderStock } from "@/features/inventory/stock-ledger";
 import {
 	type CreateOrderAck,
 	type CreateOrderRequest,
 	canCancelOn,
-	cancellationNote,
 	MAX_ORDER_TOTAL_CENTS,
 	MAX_UNIT_PRICE,
 	type OrderRequestLine,
+	orderTotalCents,
 	serializeOrderSubmission,
 } from "@/features/orders/contract";
 import { ORDER_STATUS } from "@/features/orders/sale";
@@ -29,10 +23,10 @@ import { orderChangeTags } from "@/features/orders/tags";
 import { UserFacingError } from "@/lib/errors";
 import { centsToDecimal, toCents } from "@/lib/money";
 import { dayKeyOf } from "@/lib/shop-calendar";
-import { writeAndRefresh } from "@/server/effect/write-and-refresh";
+import { writeAndRefresh } from "@/server/write-and-refresh";
 
 type CatalogDessert = Pick<
-	Dessert,
+	LockedDessert,
 	"enabled" | "hasUnlimitedStock" | "id" | "isDeleted" | "isOutOfStock" | "kind" | "name" | "price"
 >;
 
@@ -138,65 +132,22 @@ function resolveOrderLines(
 	});
 }
 
-/** Locks combos before reading their add-ons and locking desserts, so an order uses one catalog version. */
+/** Locks the catalog rows the order names (`catalog/locks.ts`), so the whole order is priced from one catalog version. */
 async function resolveAndLockOrderLines(tx: Transaction, lines: readonly OrderRequestLine[]) {
-	const comboIds = [...new Set(lines.flatMap((line) => (line.comboId === undefined ? [] : [line.comboId])))].sort(
-		(a, b) => a - b,
+	const { combos, items } = await lockCombos(
+		tx,
+		lines.flatMap((line) => (line.comboId === undefined ? [] : [line.comboId])),
 	);
-	const combos =
-		comboIds.length === 0
-			? []
-			: await tx
-					.select({
-						id: dessertCombosTable.id,
-						name: dessertCombosTable.name,
-						baseDessertId: dessertCombosTable.baseDessertId,
-						overridePrice: dessertCombosTable.overridePrice,
-						enabled: dessertCombosTable.enabled,
-						isDeleted: dessertCombosTable.isDeleted,
-					})
-					.from(dessertCombosTable)
-					.where(inArray(dessertCombosTable.id, comboIds))
-					.orderBy(asc(dessertCombosTable.id))
-					.for("no key update");
-	const comboItems =
-		comboIds.length === 0
-			? []
-			: await tx
-					.select({
-						comboId: dessertComboItemsTable.comboId,
-						dessertId: dessertComboItemsTable.dessertId,
-						quantity: dessertComboItemsTable.quantity,
-					})
-					.from(dessertComboItemsTable)
-					.where(inArray(dessertComboItemsTable.comboId, comboIds))
-					.orderBy(asc(dessertComboItemsTable.comboId), asc(dessertComboItemsTable.dessertId))
-					.for("no key update");
-
-	const dessertIds = [
-		...new Set([...lines.map((line) => line.baseDessertId), ...comboItems.map((item) => item.dessertId)]),
-	].sort((a, b) => a - b);
-	const desserts = await tx
-		.select({
-			id: dessertsTable.id,
-			name: dessertsTable.name,
-			price: dessertsTable.price,
-			kind: dessertsTable.kind,
-			enabled: dessertsTable.enabled,
-			isDeleted: dessertsTable.isDeleted,
-			isOutOfStock: dessertsTable.isOutOfStock,
-			hasUnlimitedStock: dessertsTable.hasUnlimitedStock,
-		})
-		.from(dessertsTable)
-		.where(inArray(dessertsTable.id, dessertIds))
-		.orderBy(asc(dessertsTable.id))
-		.for("no key update");
-
-	return resolveOrderLines(lines, desserts, combos, comboItems);
+	const desserts = await lockDesserts(
+		tx,
+		[...lines.map((line) => line.baseDessertId), ...items.map((item) => item.dessertId)],
+		"no key update",
+	);
+	return resolveOrderLines(lines, desserts, combos, items);
 }
 
-function orderTotalCents(lines: readonly ResolvedOrderLine[], deliveryCost: string) {
-	const totalCents = lines.reduce((total, line) => total + line.quantity * line.unitPrice * 100, toCents(deliveryCost));
+function checkedOrderTotalCents(lines: readonly ResolvedOrderLine[], deliveryCost: string) {
+	const totalCents = orderTotalCents(lines, toCents(deliveryCost));
 	if (!Number.isSafeInteger(totalCents) || totalCents > MAX_ORDER_TOTAL_CENTS) {
 		throw new UserFacingError("The order total is more than an order can hold");
 	}
@@ -248,7 +199,7 @@ function saveOrder(db: AppDatabase, request: CreateOrderRequest, userId: string,
 
 		const day = dayKeyOf(now);
 		const lines = await resolveAndLockOrderLines(tx, request.lines);
-		const total = centsToDecimal(orderTotalCents(lines, request.deliveryCost));
+		const total = centsToDecimal(checkedOrderTotalCents(lines, request.deliveryCost));
 		// Independent statements on one connection pipeline into a single roundtrip.
 		const [, insertedItems] = await Promise.all([
 			tx.update(ordersTable).set({ total }).where(eq(ordersTable.id, claimed.id)),
@@ -259,7 +210,7 @@ function saveOrder(db: AppDatabase, request: CreateOrderRequest, userId: string,
 						orderId: claimed.id,
 						dessertId: line.baseDessertId,
 						baseDessertName: line.baseDessertName,
-						inventoryDeducted: !line.hasUnlimitedStock,
+						inventoryDeducted: tracksStock(line),
 						quantity: line.quantity,
 						unitPrice: centsToDecimal(line.unitPrice * 100),
 						comboId: line.comboId,
@@ -288,7 +239,7 @@ function saveOrder(db: AppDatabase, request: CreateOrderRequest, userId: string,
 				tx,
 				{ orderId: claimed.id, userId, dayKey: day, now },
 				lines
-					.filter((line) => !line.hasUnlimitedStock)
+					.filter(tracksStock)
 					.map((line) => ({ dessertId: line.baseDessertId, quantity: line.quantity, name: line.baseDessertName })),
 			),
 		]);
@@ -299,7 +250,6 @@ function saveOrder(db: AppDatabase, request: CreateOrderRequest, userId: string,
 
 export function createCompletedOrder(request: CreateOrderRequest, userId: string): Promise<CreateOrderAck> {
 	return writeAndRefresh(
-		"create completed order",
 		(ack) => orderChangeTags(ack.day),
 		(db) => saveOrder(db, request, userId, new Date()),
 	);
@@ -308,7 +258,7 @@ export function createCompletedOrder(request: CreateOrderRequest, userId: string
 /** Cancels an order placed today and puts its stock back. Cancelling is the only way to reverse an order. */
 export async function cancelCompletedOrder(orderId: number, userId: string, reason?: string): Promise<void> {
 	const now = new Date();
-	await writeAndRefresh("cancel order", orderChangeTags, (db) =>
+	await writeAndRefresh(orderChangeTags, (db) =>
 		db.transaction(async (tx) => {
 			const [order] = await tx
 				.select({ status: ordersTable.status, isDeleted: ordersTable.isDeleted, createdAt: ordersTable.createdAt })
@@ -332,7 +282,7 @@ export async function cancelCompletedOrder(orderId: number, userId: string, reas
 			]);
 			await returnOrderStock(
 				tx,
-				{ orderId, userId, dayKey: orderDay, now, note: cancellationNote(reason) },
+				{ orderId, userId, dayKey: orderDay, now, reason },
 				deducted.map(({ dessertId }) => dessertId),
 			);
 			return orderDay;

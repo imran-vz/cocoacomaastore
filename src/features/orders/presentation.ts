@@ -1,6 +1,5 @@
 import type { Area } from "@/features/access/area";
 import {
-	canBrowsePastDays,
 	canCancelOn,
 	type DayOrders,
 	type OrderLineRecord,
@@ -10,7 +9,6 @@ import {
 import { isSale, ORDER_STATUS, type OrderStatus } from "@/features/orders/sale";
 import { formatCount, formatINR, formatNumber, formatOrderNumber, formatTime, UNIT } from "@/lib/format";
 import { rupees, toCents } from "@/lib/money";
-import type { DayKey } from "@/lib/shop-calendar";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
 	pending: "Pending",
@@ -20,11 +18,6 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
 
 /** Only admins see the day's revenue on the Orders page. */
 export const ORDERS_SHOW_REVENUE: Record<Area, boolean> = { admin: true, manager: false };
-
-/** The day an area's Orders page shows: the picked day where the area may browse, otherwise today. */
-export function shownDay(area: Area, picked: DayKey | null, today: DayKey): DayKey {
-	return canBrowsePastDays(area) ? (picked ?? today) : today;
-}
 
 function quantityLabel(name: string, quantity: number) {
 	return quantity > 1 ? `${name} ×${quantity}` : name;
@@ -136,7 +129,7 @@ function ordersView(orders: readonly OrderRecord[]): OrdersView {
 }
 
 /** The Orders page for one day's query: loading, failed with nothing to show, or its orders. */
-export type DayOrdersScreen =
+type DayOrdersScreen =
 	| { status: "loading" }
 	| { status: "failed" }
 	| {

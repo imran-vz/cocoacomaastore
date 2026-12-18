@@ -33,7 +33,7 @@ import { type StockCount, useStockCount } from "@/features/inventory/use-stock-c
 import { useTodayInventory } from "@/features/inventory/use-today-inventory";
 import { useRunAction } from "@/lib/action-result";
 import { formatINR, UNIT } from "@/lib/format";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
+import type { ServerSnapshot } from "@/lib/snapshot";
 import { useSeededQuery } from "@/lib/use-seeded-query";
 import { cn } from "@/lib/utils";
 

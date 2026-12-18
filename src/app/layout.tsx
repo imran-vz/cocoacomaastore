@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Nunito_Sans } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
+import { Providers } from "@/app/providers";
 import { THEME_COLOR } from "@/app/theme-color";
-import { Providers } from "@/components/providers";
-import { BRAND_NAME } from "@/components/ui/brand";
+import { BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 import "./globals.css";
@@ -21,7 +21,6 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
 	title: BRAND_NAME,
-	description: BRAND_NAME,
 	icons: {
 		icon: "/favicon.png",
 	},
@@ -31,13 +30,6 @@ export const metadata: Metadata = {
 		noimageindex: true,
 		noarchive: true,
 		nosnippet: true,
-		googleBot: {
-			index: false,
-			follow: false,
-			noimageindex: true,
-			noarchive: true,
-			nosnippet: true,
-		},
 	},
 	appleWebApp: {
 		capable: true,

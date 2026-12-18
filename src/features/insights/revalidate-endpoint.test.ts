@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COMPILED_TAGS } from "@/features/insights/tags";
 
 const revalidateTag = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ revalidateTag }));
@@ -28,7 +27,7 @@ describe("POST /api/revalidate", () => {
 		const response = await post({ secret: "server-secret" });
 
 		expect(response.status).toBe(200);
-		expect(revalidateTag.mock.calls).toEqual(COMPILED_TAGS.map((tag) => [tag, { expire: 0 }]));
+		expect(revalidateTag.mock.calls).toEqual([["analytics", { expire: 0 }]]);
 	});
 
 	it.each([

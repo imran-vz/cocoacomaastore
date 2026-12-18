@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { FEEDBACK_MS } from "@/components/ui/feedback";
 import { useReactiveButton } from "@/components/ui/reactive-button";
+import type { StoredCount } from "@/features/inventory/shapes";
 import { createOrder } from "@/features/orders/actions";
+import { orderTotalCents } from "@/features/orders/contract";
 import {
 	type CartLine,
 	canAddOne,
@@ -13,11 +15,10 @@ import {
 	remainingStock,
 	type SellableCombo,
 	type SellableDessert,
-	type StockCounts,
 	type TileKey,
 	tileKeyOf,
 } from "@/features/pos/cart";
-import { createOrderSubmitter, deliveryFeeCents, orderTotalCents } from "@/features/pos/checkout";
+import { createOrderSubmitter, deliveryFeeCents } from "@/features/pos/checkout";
 import { useRunAction } from "@/lib/action-result";
 import { formatINR, formatOrderNumber } from "@/lib/format";
 import { rupees } from "@/lib/money";
@@ -30,7 +31,7 @@ function clearIfUnchanged(saved: string) {
  * The POS cart: its lines, the customer and delivery fields, the totals, and saving the order.
  * Cart surfaces only lay this out.
  */
-export function usePosCart(stock: StockCounts) {
+export function usePosCart(stock: StoredCount, refreshStock: () => unknown) {
 	const runAction = useRunAction();
 	const [state, dispatch] = useReducer(cartReducer, emptyCart);
 	const { lines, version } = state;
@@ -80,6 +81,8 @@ export function usePosCart(stock: StockCounts) {
 		const result = await sending;
 		if (!result.ok) {
 			setError(result.error, { token });
+			// A refused save usually means another till sold the stock first, so the counts are reloaded.
+			void refreshStock();
 			return false;
 		}
 
@@ -99,7 +102,18 @@ export function usePosCart(stock: StockCounts) {
 			});
 			if (!shown) resolve(false);
 		});
-	}, [lines, customerName, deliveryCost, state.intentVersion, version, submit, setLoading, setError, setSuccess]);
+	}, [
+		lines,
+		customerName,
+		deliveryCost,
+		state.intentVersion,
+		version,
+		submit,
+		setLoading,
+		setError,
+		setSuccess,
+		refreshStock,
+	]);
 
 	const quantityByTile = useMemo(() => {
 		const quantities = new Map<TileKey, number>();
@@ -108,10 +122,14 @@ export function usePosCart(stock: StockCounts) {
 	}, [lines]);
 
 	const addDessert = useCallback(
-		(dessert: SellableDessert) => dispatch({ type: "add-dessert", dessert, stock }),
+		(dessert: SellableDessert) =>
+			dispatch({ type: "add-dessert", dessert, stock, cartLineId: globalThis.crypto.randomUUID() }),
 		[stock],
 	);
-	const addCombo = useCallback((combo: SellableCombo) => dispatch({ type: "add-combo", combo, stock }), [stock]);
+	const addCombo = useCallback(
+		(combo: SellableCombo) => dispatch({ type: "add-combo", combo, stock, cartLineId: globalThis.crypto.randomUUID() }),
+		[stock],
+	);
 	const stepLine = useCallback(
 		(cartLineId: string, delta: 1 | -1) => dispatch({ type: "step-line", cartLineId, delta, stock }),
 		[stock],
@@ -137,7 +155,6 @@ export function usePosCart(stock: StockCounts) {
 		SaveButton,
 		save,
 		quantityOf: (tile: TileKey) => quantityByTile.get(tile) ?? 0,
-		/** Units of a dessert the cart can still take today. */
 		remainingOf: (dessert: { id: number; hasUnlimitedStock: boolean }) => remainingStock(lines, dessert, stock),
 		canAddOne: (line: CartLine) => canAddOne(lines, line, stock),
 		addDessert,

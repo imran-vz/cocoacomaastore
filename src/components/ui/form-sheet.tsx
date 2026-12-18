@@ -15,7 +15,6 @@ const SAVE_FAILED = "Couldn't save. Try again.";
 type Save = () => Promise<ActionResult<unknown>>;
 
 type FormState = {
-	/** True when any field differs from its initial value. */
 	dirty: boolean;
 	/** Saves the form. Runs once per submit; the sheet can't close until it settles. */
 	onSave: Save;

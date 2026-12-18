@@ -5,13 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListRow, ListSection, RecordList, RecordListSkeleton } from "@/components/ui/list-row";
 import { ShowAllRow } from "@/features/insights/show-all-row";
-import { type DessertStock, isCounted } from "@/features/inventory/shapes";
+import { type DessertStock, isCounted, LOW_STOCK } from "@/features/inventory/shapes";
 import { UnlimitedStockRow } from "@/features/inventory/stock-ui";
 import { sectionHref } from "@/features/shell/routes";
 import { formatNumber } from "@/lib/format";
 
 const PREVIEW_COUNT = 5;
-const LOW_STOCK_LIMIT = 10;
 const CATALOG_HREF = sectionHref("admin", "catalog");
 
 /** Counted stock, lowest first, sold out last among them. */
@@ -27,7 +26,7 @@ function sortStock(stock: DessertStock[]) {
 /** A badge only for the exceptions (Sold out, Low); healthy stock gets none. */
 function stockStatus(item: DessertStock) {
 	if (item.currentStock <= 0) return <Badge variant="destructive">Sold out</Badge>;
-	if (item.currentStock <= LOW_STOCK_LIMIT) return <Badge variant="warning">Low</Badge>;
+	if (item.currentStock <= LOW_STOCK.insightsAtMost) return <Badge variant="warning">Low</Badge>;
 	return undefined;
 }
 

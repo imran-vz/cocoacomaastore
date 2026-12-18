@@ -1,15 +1,15 @@
 "use client";
 
-import { keepPreviousData, useMutation } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import type { Area } from "@/features/access/area";
 import { cancelOrder } from "@/features/orders/actions";
-import { dayOrdersQuery } from "@/features/orders/client";
+import { ordersPageQuery } from "@/features/orders/client";
 import { type CancelOrderHandler, canBrowsePastDays, type DayOrders } from "@/features/orders/contract";
 import { ORDERS_DATE_PARAM } from "@/features/orders/links";
 import { dayOrdersScreen } from "@/features/orders/presentation";
 import { useRunAction } from "@/lib/action-result";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
+import type { ServerSnapshot } from "@/lib/snapshot";
 import { useSeededQuery } from "@/lib/use-seeded-query";
 import { useShopDay } from "@/lib/use-shop-day";
 
@@ -22,10 +22,7 @@ export function useDayOrders(area: Area, initialSnapshot: ServerSnapshot<DayOrde
 	const runAction = useRunAction();
 	const { day, today, setDay } = useShopDay(ORDERS_DATE_PARAM, initial.today, canBrowsePastDays(area));
 
-	const query = useSeededQuery(
-		{ ...dayOrdersQuery(day), placeholderData: keepPreviousData },
-		day === initial.day ? initialSnapshot : undefined,
-	);
+	const query = useSeededQuery(ordersPageQuery(day), day === initial.day ? initialSnapshot : undefined);
 	const { data, isPending, isFetching, isPlaceholderData, isRefetchError, refetch } = query;
 	const screen = useMemo(
 		() => dayOrdersScreen({ data, isPending, isFetching, isPlaceholderData, isRefetchError }),

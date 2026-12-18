@@ -7,7 +7,7 @@ export class RevalidationNotConfiguredError extends Data.TaggedError("Revalidati
 }> {}
 
 /** The app refused or never answered a revalidation request. */
-export class RevalidationRequestError extends Data.TaggedError("RevalidationRequestError")<{
+class RevalidationRequestError extends Data.TaggedError("RevalidationRequestError")<{
 	readonly status?: number;
 	readonly cause?: unknown;
 }> {}

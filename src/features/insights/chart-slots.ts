@@ -30,7 +30,6 @@ export const BAR_COLOUR = {
 	},
 } as const;
 
-/** Rounds up to 1, 2, 2.5 or 5 × 10ⁿ. */
 function niceCeil(value: number): number {
 	if (value <= 0) return 1;
 	const exponent = 10 ** Math.floor(Math.log10(value));
@@ -39,7 +38,6 @@ function niceCeil(value: number): number {
 	return nice * exponent;
 }
 
-/** Three ticks (0, mid, top) with a round top above the largest revenue. */
 export function chartScale(slots: readonly ChartSlot[]): { top: number; ticks: [number, number, number] } {
 	const maxValue = Math.max(...slots.map((slot) => slot.revenue), 0);
 	const step = niceCeil(Math.max(maxValue, 1) / 2);

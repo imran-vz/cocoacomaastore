@@ -8,8 +8,8 @@ import { createStaffUser } from "@/features/staff/create-staff-user";
 import { type NewStaffAccount, newStaffAccountSchema, staffAccountIdSchema } from "@/features/staff/schemas";
 import { STAFF_TAGS } from "@/features/staff/tags";
 import { UserFacingError } from "@/lib/errors";
-import { writeAndRefresh } from "@/server/effect/write-and-refresh";
 import { updateTags } from "@/server/next-cache";
+import { writeAndRefresh } from "@/server/write-and-refresh";
 
 export const createStaffAccount = adminAction(async (_admin, input: NewStaffAccount) => {
 	await createStaffUser(newStaffAccountSchema.parse(input));
@@ -22,7 +22,7 @@ export const createStaffAccount = adminAction(async (_admin, input: NewStaffAcco
  */
 export const deleteStaffAccount = adminAction(async (admin, id: string) => {
 	const targetId = staffAccountIdSchema.parse(id);
-	await writeAndRefresh("delete staff account", STAFF_TAGS, (db) =>
+	await writeAndRefresh(STAFF_TAGS, (db) =>
 		db.transaction(async (tx) => {
 			const administrators = await tx
 				.select({ id: userTable.id })

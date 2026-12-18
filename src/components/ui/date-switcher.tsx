@@ -23,7 +23,6 @@ import { cn } from "@/lib/utils";
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
-/** Six Sunday-first weeks covering `month`. */
 function calendarDays(month: MonthKey): DayKey[] {
 	const first = monthFirstDay(month);
 	const gridStart = addDays(first, -dayKeyParts(first).weekday);
@@ -163,7 +162,6 @@ export function DateSwitcher({
 	);
 }
 
-/** Loading placeholder with the shape of `DateSwitcher`: 44 · fill · 44 on phones, a 176px label from md. */
 export function DateSwitcherSkeleton() {
 	return (
 		<div className="flex w-full items-center gap-2 md:w-auto">

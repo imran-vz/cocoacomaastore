@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useReactiveButton } from "@/components/ui/reactive-button";
 import { Spinner } from "@/components/ui/spinner";
 import { areaOf, homeOf } from "@/features/access/area";
-import { authClient, authFailureMessage, authRequest, signIn } from "@/features/access/auth-client";
+import { authClient, authFailureMessage, authRequest } from "@/features/access/auth-client";
 
 /** Shown while checking the session or redirecting after a successful login. */
 function LoadingState({ message }: { message: string }) {
@@ -48,7 +48,7 @@ export function SignInPage() {
 		e.preventDefault();
 		if (signInButton.isBusy) return;
 		const token = signInButton.setLoading();
-		const outcome = await authRequest(signIn.email({ email, password, rememberMe: true }));
+		const outcome = await authRequest(authClient.signIn.email({ email, password, rememberMe: true }));
 		if (!outcome.ok) {
 			signInButton.setError(authFailureMessage(outcome, "Sign-in isn't working right now. Try again shortly."), {
 				token,

@@ -13,9 +13,15 @@ import { ChartSlotDetail, SparseChartState } from "@/features/insights/chart-slo
 import { bestSlot, hasTrend, type RevenueSlot, slotStepper } from "@/features/insights/chart-slots";
 import { insightsQueries } from "@/features/insights/client";
 import { InsightsHeader } from "@/features/insights/insights-header";
-import { averageOrderValue, KpiSummary } from "@/features/insights/kpi-summary";
+import { KpiSummary } from "@/features/insights/kpi-summary";
 import { RevenueChart } from "@/features/insights/revenue-chart";
-import type { AnalyticsOverview, BusinessWeekTotals, DessertSales, MonthTotals } from "@/features/insights/shapes";
+import {
+	type AnalyticsOverview,
+	averageOrderValue,
+	type BusinessWeekTotals,
+	type DessertSales,
+	type MonthTotals,
+} from "@/features/insights/shapes";
 import {
 	formatCount,
 	formatDateShort,
@@ -27,8 +33,8 @@ import {
 	formatPercent,
 	UNIT,
 } from "@/lib/format";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
 import type { MonthKey } from "@/lib/shop-calendar";
+import type { ServerSnapshot } from "@/lib/snapshot";
 import { useSeededQuery } from "@/lib/use-seeded-query";
 import { cn } from "@/lib/utils";
 

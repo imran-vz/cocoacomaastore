@@ -1,6 +1,6 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { invalidateTags } from "@/lib/query-tags";
+import { invalidateTags } from "@/lib/snapshot";
 
 /**
  * What every server action returns: its value, or a message staff can act on. Unexpected failures
@@ -47,9 +47,8 @@ export async function runAction<T>(
 	return result;
 }
 
-export type RunAction = <T>(action: Promise<ActionResult<T>>, options?: RunActionOptions) => Promise<ActionResult<T>>;
+type RunAction = <T>(action: Promise<ActionResult<T>>, options?: RunActionOptions) => Promise<ActionResult<T>>;
 
-/** `runAction` with the app's query client. */
 export function useRunAction(): RunAction {
 	const queryClient = useQueryClient();
 	return useCallback<RunAction>((action, options) => runAction(queryClient, action, options), [queryClient]);

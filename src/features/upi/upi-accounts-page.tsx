@@ -13,19 +13,19 @@ import { ListRow, ListRowTile, ListSection, RecordList, RecordListSkeleton } fro
 import { PageHeader, PageHeaderAction, PageHeaderSkeleton } from "@/components/ui/page-header";
 import { SectionHeadingSkeleton } from "@/components/ui/section-heading";
 import { Switch } from "@/components/ui/switch";
-import { usePageTitle } from "@/features/shell/use-page-chrome";
+import { usePageInfo } from "@/features/shell/use-page-chrome";
 import { createUpiAccount, deleteUpiAccount, updateUpiAccount } from "@/features/upi/actions";
 import { upiAccountsQuery } from "@/features/upi/client";
 import type { AdminUpiAccount } from "@/features/upi/shapes";
 import { useRunAction } from "@/lib/action-result";
 import { formatDate } from "@/lib/format";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
+import type { ServerSnapshot } from "@/lib/snapshot";
 import { useSeededQuery } from "@/lib/use-seeded-query";
 
 /** The UPI accounts customers can pay to, and which of them checkout shows. */
 export function UpiAccountsPage({ accounts }: { accounts: Promise<ServerSnapshot<AdminUpiAccount[]>> }) {
 	const { data: upiAccounts } = useSeededQuery(upiAccountsQuery, use(accounts));
-	const title = usePageTitle();
+	const { title, description } = usePageInfo();
 	const [sheet, setSheet] = useState<{ open: boolean; account: AdminUpiAccount | null }>({
 		open: false,
 		account: null,
@@ -42,7 +42,7 @@ export function UpiAccountsPage({ accounts }: { accounts: Promise<ServerSnapshot
 
 			<PageHeader
 				title={title}
-				description="Payment handles offered at checkout."
+				description={description}
 				action={<PageHeaderAction icon={Plus} label="Add UPI account" onClick={() => openEditor(null)} />}
 			/>
 
@@ -196,7 +196,6 @@ function UpiAccountRow({ account, onEdit }: { account: AdminUpiAccount; onEdit: 
 	);
 }
 
-/** The UPI accounts page while it loads. */
 export function UpiAccountsSkeleton() {
 	return (
 		<div aria-hidden="true">

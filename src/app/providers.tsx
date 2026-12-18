@@ -4,7 +4,7 @@ import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-qu
 import { MotionConfig } from "motion/react";
 import { useState } from "react";
 import { LOGIN_PATH } from "@/features/access/area";
-import { HttpError } from "@/lib/fetch-json";
+import { HttpError } from "@/lib/snapshot";
 
 const RETRIES = 3;
 

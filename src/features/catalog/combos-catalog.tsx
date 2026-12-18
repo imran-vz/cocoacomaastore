@@ -16,7 +16,7 @@ import { ComboFormSheet } from "@/features/catalog/combo-form-sheet";
 import type { ComboCatalog, ComboWithDetails } from "@/features/catalog/queries";
 import { type ComboSaleProblem, comboPriceOf, comboSaleProblems } from "@/features/catalog/rules";
 import { formatINR, UNIT } from "@/lib/format";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
+import type { ServerSnapshot } from "@/lib/snapshot";
 import { useSeededQuery } from "@/lib/use-seeded-query";
 
 /** "Choco Fudge Brownie + Nutella + 2× Oreo" */

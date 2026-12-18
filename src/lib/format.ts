@@ -47,14 +47,6 @@ type FormatINROptions = {
 	paise?: "auto" | "always" | "never";
 };
 
-type Numeric = number | string | null | undefined;
-
-function toNumber(value: Numeric): number {
-	if (value === null || value === undefined || value === "") return 0;
-	const n = typeof value === "number" ? value : Number(value);
-	return Number.isFinite(n) ? n : 0;
-}
-
 const inrWhole = new Intl.NumberFormat("en-IN", {
 	style: "currency",
 	currency: "INR",
@@ -85,8 +77,7 @@ const inrCompact = new Intl.NumberFormat("en-IN", {
  * formatINR(1200882)         → "₹12,00,882"
  * formatINR(80, { paise: "always" }) → "₹80.00"
  */
-export function formatINR(value: Numeric, options: FormatINROptions = {}): string {
-	const amount = toNumber(value);
+export function formatINR(amount: number, options: FormatINROptions = {}): string {
 	const paise = options.paise ?? "auto";
 	if (paise === "always") return inrPaise.format(amount);
 	if (paise === "never") return inrWhole.format(Math.round(amount));
@@ -95,8 +86,7 @@ export function formatINR(value: Numeric, options: FormatINROptions = {}): strin
 }
 
 /** Short rupee label for chart axes and tight KPI tiles: `₹950`, `₹7.8K`, `₹12L`. */
-export function formatINRCompact(value: Numeric): string {
-	const amount = toNumber(value);
+export function formatINRCompact(amount: number): string {
 	if (Math.abs(amount) < 1000) return inrWhole.format(Math.round(amount));
 	return inrCompact.format(amount);
 }
@@ -104,8 +94,8 @@ export function formatINRCompact(value: Numeric): string {
 const integer = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
 /** Indian digit grouping for plain counts: `1,23,456`. */
-export function formatNumber(value: Numeric): string {
-	return integer.format(Math.round(toNumber(value)));
+export function formatNumber(value: number): string {
+	return integer.format(Math.round(value));
 }
 
 /** A count in a small badge, capped so it fits: `7`, `99+`. */
@@ -114,8 +104,8 @@ export function formatBadgeCount(count: number): string {
 }
 
 /** A ratio (0–1) as a whole percentage: `formatPercent(0.4231)` → `"42%"`. */
-export function formatPercent(ratio: Numeric): string {
-	return `${formatNumber(toNumber(ratio) * 100)}%`;
+export function formatPercent(ratio: number): string {
+	return `${formatNumber(ratio * 100)}%`;
 }
 
 /**
@@ -154,8 +144,7 @@ export const UNIT = {
  * formatCount(75, "sold") → "75 sold"
  * formatCount(1, UNIT.item) → "1 item"
  */
-export function formatCount(value: Numeric, unit: string | { one: string; other: string }): string {
-	const n = toNumber(value);
+export function formatCount(n: number, unit: string | { one: string; other: string }): string {
 	const label = typeof unit === "string" ? unit : n === 1 ? unit.one : unit.other;
 	return `${formatNumber(n)} ${label}`;
 }

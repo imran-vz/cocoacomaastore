@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { todayInventoryQuery } from "@/features/inventory/client";
-import type { DayInventory } from "@/features/inventory/shapes";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
+import type { DayInventory, StoredCount } from "@/features/inventory/shapes";
+import type { ServerSnapshot } from "@/lib/snapshot";
 import { useSeededQuery } from "@/lib/use-seeded-query";
 import { useShopToday } from "@/lib/use-shop-today";
 
@@ -21,20 +21,13 @@ export function useTodayInventory(initialInventory: ServerSnapshot<DayInventory>
 		if (today > data.dayKey) void refetch();
 	}, [today, data.dayKey, refetch]);
 
-	const quantityByDessertId = useMemo(
-		() => new Map(data.rows.map(({ dessertId, quantity }) => [dessertId, quantity])),
-		[data.rows],
-	);
-
-	const storedCount = useCallback(
-		(dessertId: number) => quantityByDessertId.get(dessertId) ?? 0,
-		[quantityByDessertId],
-	);
+	const storedCount = useMemo<StoredCount>(() => {
+		const quantityByDessertId = new Map(data.rows.map(({ dessertId, quantity }) => [dessertId, quantity]));
+		return (dessertId) => quantityByDessertId.get(dessertId) ?? 0;
+	}, [data.rows]);
 
 	return {
 		dayKey: data.dayKey,
-		quantityByDessertId,
-		/** Stored count for a dessert today; no row means none in stock. */
 		storedCount,
 		refresh: refetch,
 		/** The last background refresh failed, so the counts shown may be out of date. */

@@ -6,6 +6,11 @@ export type Totals = {
 	orders: number;
 };
 
+/** Revenue per order, or 0 without orders. */
+export function averageOrderValue({ revenue, orders }: Totals): number {
+	return orders > 0 ? revenue / orders : 0;
+}
+
 export type DayTotals = Totals & { day: DayKey };
 
 export type MonthTotals = Totals & { month: MonthKey };

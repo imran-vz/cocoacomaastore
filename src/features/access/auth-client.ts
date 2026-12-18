@@ -7,12 +7,10 @@ export const authClient = createAuthClient({
 	plugins: [adminClient()],
 });
 
-export const { signIn, signOut } = authClient;
-
 type AuthResponse<T> = { data: T; error: null } | { data: null; error: { status: number; message?: string } };
 
 /** `status` 0: the request never got a response (offline, or the server unreachable). */
-export type AuthOutcome<T> = { ok: true; data: T } | { ok: false; status: number; message?: string };
+type AuthOutcome<T> = { ok: true; data: T } | { ok: false; status: number; message?: string };
 
 /**
  * Settles a Better Auth client call. The client resolves a refused request to `{ error }` instead

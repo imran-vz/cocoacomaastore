@@ -1,9 +1,7 @@
 import Image from "next/image";
 
+import { BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
-
-/** The shop's name, wherever the app names it (titles, invoices, the UPI payee). */
-export const BRAND_NAME = "Cocoa Comaa";
 
 /**
  * Brand marks (DESIGN.md §Signature).
@@ -30,12 +28,10 @@ export function BrandLogo({ size = 64, className }: { size?: number; className?:
 	);
 }
 
-/** The brand name in the brand voice: primary, bold, tight tracking. */
 export function BrandWordmark({ className }: { className?: string }) {
 	return <span className={cn("font-bold tracking-tight text-primary", className)}>{BRAND_NAME}</span>;
 }
 
-/** The centred sign-in lockup: the photo logo (72) over the wordmark (24/700). */
 export function BrandLockup({ className }: { className?: string }) {
 	return (
 		<div className={cn("flex flex-col items-center gap-3 text-center", className)}>

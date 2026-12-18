@@ -1,14 +1,7 @@
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-	analyticsDailyRevenueTable,
-	dessertsTable,
-	inventoryAuditLogTable,
-	orderItemModifiersTable,
-	orderItemsTable,
-	ordersTable,
-} from "@/db/schema";
+import { analyticsDailyRevenueTable, dessertsTable, inventoryAuditLogTable, ordersTable } from "@/db/schema";
 import { analyticsDate, dayEnd, dayStart } from "@/lib/shop-calendar";
 import {
 	closeIntegrationDatabase,
@@ -16,18 +9,17 @@ import {
 	integrationDb,
 	resetIntegrationData,
 } from "@/test/integration/database";
+import { seedOrder } from "@/test/integration/seed-order";
 import { mockStaffSessions, signedInAs } from "@/test/staff-session";
 
 const FIXED_NOW = new Date("2026-07-15T12:00:00.000Z");
 const TODAY = "2026-07-15";
-let orderSequence = 0;
 
 vi.doMock("server-only", () => ({}));
 vi.doMock("@/db", () => ({ db: integrationDb }));
 mockStaffSessions();
 vi.doMock("next/cache", () => ({
 	unstable_cache: (callback: () => unknown) => callback,
-	revalidatePath: vi.fn(),
 	revalidateTag: vi.fn(),
 	updateTag: vi.fn(),
 }));
@@ -41,59 +33,6 @@ const { recomputeDay } = await import("@/features/insights/compile");
 async function seedDessert(name = "Reporting Dessert", kind: "base" | "modifier" = "base") {
 	const [dessert] = await integrationDb.insert(dessertsTable).values({ name, price: 100, kind }).returning();
 	return dessert;
-}
-
-async function seedOrder({
-	dessertId,
-	createdAt,
-	status = "completed",
-	isDeleted = false,
-	total,
-	quantity,
-	modifier,
-}: {
-	dessertId: number;
-	createdAt: Date;
-	status?: "pending" | "completed" | "cancelled";
-	isDeleted?: boolean;
-	total: string;
-	quantity: number;
-	modifier?: { dessertId: number; quantity: number };
-}) {
-	orderSequence += 1;
-	const [order] = await integrationDb
-		.insert(ordersTable)
-		.values({
-			submissionId: `reporting-order-${orderSequence}`,
-			requestFingerprint: orderSequence.toString(16).padStart(64, "0"),
-			customerName: "Reporting",
-			createdAt,
-			deliveryCost: "0.00",
-			total,
-			status,
-			isDeleted,
-		})
-		.returning();
-	const [item] = await integrationDb
-		.insert(orderItemsTable)
-		.values({
-			orderId: order.id,
-			dessertId,
-			baseDessertName: "Reporting Dessert",
-			inventoryDeducted: false,
-			quantity,
-			unitPrice: total,
-		})
-		.returning();
-	if (modifier) {
-		await integrationDb.insert(orderItemModifiersTable).values({
-			orderItemId: item.id,
-			dessertId: modifier.dessertId,
-			dessertName: "Topping",
-			quantity: modifier.quantity,
-		});
-	}
-	return order;
 }
 
 describe("Insights day report", () => {
@@ -146,7 +85,7 @@ describe("Insights day report", () => {
 		expect(report.totals).toEqual({ orders: 2, revenue: 300, itemsSold: 3 });
 		expect(report.trend.at(-1)).toEqual({ day: TODAY, orders: 2, revenue: 300 });
 
-		await integrationDb.update(ordersTable).set({ status: "cancelled" }).where(eq(ordersTable.id, firstOrder.id));
+		await integrationDb.update(ordersTable).set({ status: "cancelled" }).where(eq(ordersTable.id, firstOrder.order.id));
 		const updated = await getDashboardReport(TODAY);
 		expect(updated.totals).toEqual({ orders: 1, revenue: 200, itemsSold: 2 });
 	});

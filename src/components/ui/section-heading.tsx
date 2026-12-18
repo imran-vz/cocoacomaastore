@@ -30,7 +30,6 @@ function SectionHeading({
 	);
 }
 
-/** `SectionHeading` while its page loads. */
 function SectionHeadingSkeleton({ width = "w-28", action }: { width?: string; action?: React.ReactNode }) {
 	return (
 		<div className={ROW_CLASS}>

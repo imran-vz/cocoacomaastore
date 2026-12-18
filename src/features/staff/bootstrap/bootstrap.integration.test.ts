@@ -1,13 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { accountTable, userTable } from "@/db/schema";
 import { bootstrapFirstAdmin } from "@/features/staff/bootstrap/bootstrap";
+import { stubAuthEnv } from "@/test/integration/auth-env";
 import { closeIntegrationDatabase, integrationDb, resetIntegrationData } from "@/test/integration/database";
 
-const baseURL = "http://localhost:3000";
-
-vi.stubEnv("BETTER_AUTH_SECRET", "test-only-bootstrap-secret-0001");
-vi.stubEnv("BETTER_AUTH_BASE_URL", baseURL);
-vi.stubEnv("NEXT_PUBLIC_APP_URL", baseURL);
+stubAuthEnv();
 vi.doMock("@/db", () => ({ db: integrationDb }));
 
 const { createBootstrapAdminDependencies } = await import("@/features/staff/bootstrap/database");

@@ -2,14 +2,12 @@ import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { accountTable, userTable } from "@/db/schema";
+import { AUTH_TEST_BASE_URL as baseURL, stubAuthEnv } from "@/test/integration/auth-env";
 import { closeIntegrationDatabase, integrationDb, resetIntegrationData } from "@/test/integration/database";
 
-const baseURL = "http://localhost:3000";
 let requestHeaders = new Headers();
 
-vi.stubEnv("BETTER_AUTH_SECRET", "test-only-auth-drizzle-secret-0001");
-vi.stubEnv("BETTER_AUTH_BASE_URL", baseURL);
-vi.stubEnv("NEXT_PUBLIC_APP_URL", baseURL);
+stubAuthEnv();
 vi.doMock("@/db", () => ({ db: integrationDb }));
 vi.doMock("next/headers", () => ({ headers: async () => requestHeaders }));
 vi.doMock("next/cache", () => ({ updateTag: vi.fn() }));

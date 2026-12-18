@@ -3,10 +3,9 @@ import "server-only";
 import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { userTable } from "@/db/schema";
-import { type Area, areaOf } from "@/features/access/area";
+import { areaOf } from "@/features/access/area";
 import { requireAdmin } from "@/features/access/session";
-
-export type StaffAccount = { id: string; name: string; email: string; area: Area; createdAt: string };
+import type { StaffAccount } from "@/features/staff/schemas";
 
 /** Every staff account, oldest first. */
 export async function listStaffAccounts(): Promise<StaffAccount[]> {

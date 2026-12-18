@@ -10,13 +10,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { restockDessert } from "@/features/catalog/actions";
 import type { Dessert } from "@/features/catalog/queries";
 import { comboPriceOf } from "@/features/catalog/rules";
+import { LOW_STOCK } from "@/features/inventory/shapes";
 import type { SellableCombo } from "@/features/pos/cart";
 import { useRunAction } from "@/lib/action-result";
 import { formatBadgeCount, formatCount, formatINR } from "@/lib/format";
 import { tweenFast } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-
-const LOW_STOCK_THRESHOLD = 5;
 
 const StockSpinnerIcon = ({ className }: { className?: string }) => <Spinner className={cn("size-3.5", className)} />;
 const StockCheckIcon = ({ className }: { className?: string }) => <Check className={cn("size-3.5", className)} />;
@@ -160,7 +159,7 @@ export function DessertTile({
 	onAdd: () => void;
 }) {
 	const meta =
-		left === Number.POSITIVE_INFINITY ? null : left < LOW_STOCK_THRESHOLD ? (
+		left === Number.POSITIVE_INFINITY ? null : left < LOW_STOCK.sellTileBelow ? (
 			<Badge variant="warning">{formatCount(Math.max(left, 0), "left")}</Badge>
 		) : (
 			<span className="tabular-nums">{formatCount(left, "left")}</span>

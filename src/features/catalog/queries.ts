@@ -1,15 +1,13 @@
 import "server-only";
 
-import { and, asc, eq, type SQL } from "drizzle-orm";
+import { and, eq, type SQL } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { dessertCombosTable, dessertsTable } from "@/db/schema";
 import { requireStaff } from "@/features/access/session";
+import { sellOrder } from "@/features/catalog/sell-order";
 import { COMBO_READ_TAGS, DESSERT_TAGS } from "@/features/catalog/tags";
 import { TAGGED_READ_REVALIDATE_SECONDS } from "@/lib/cache-tags";
-
-/** Sell-screen order of desserts. */
-export const sellOrder = [asc(dessertsTable.sequence), asc(dessertsTable.id)];
 
 const cachedDesserts = unstable_cache(
 	(includeHidden: boolean) =>

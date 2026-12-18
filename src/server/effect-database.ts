@@ -1,7 +1,12 @@
-import { Context, Effect, Layer } from "effect";
+import { Context, Data, Effect, Layer } from "effect";
 import type { AppDatabase } from "@/db";
 import { UserFacingError } from "@/lib/errors";
-import { BackendDatabaseError } from "@/server/effect/errors";
+
+/** A failed database step of an Effect program (the analytics jobs), named for its logs. */
+class BackendDatabaseError extends Data.TaggedError("BackendDatabaseError")<{
+	readonly operation: string;
+	readonly cause: unknown;
+}> {}
 
 type DatabaseShape = {
 	readonly attempt: <A>(
@@ -10,7 +15,6 @@ type DatabaseShape = {
 	) => Effect.Effect<A, BackendDatabaseError | UserFacingError>;
 };
 
-/** The Database service over a given Drizzle client. */
 export function databaseService(db: AppDatabase): DatabaseShape {
 	return {
 		attempt: (operation, run) =>

@@ -2,7 +2,7 @@ import { AbortTaskRunError, logger, schedules } from "@trigger.dev/sdk";
 import type { Effect } from "effect";
 import { type CacheRevalidator, RevalidationNotConfiguredError } from "@/features/insights/cache-revalidator";
 import { compileDailyAnalytics, compileMonthlyAnalytics, runAnalyticsJob } from "@/features/insights/jobs";
-import type { Database } from "@/server/effect/services/db";
+import type { Database } from "@/server/effect-database";
 import { ANALYTICS_TASK_ID, TRIGGER_SHOP_TIME_ZONE } from "@/trigger/analytics-schedule";
 
 /** Missing configuration will not fix itself between attempts, so it ends the run instead of retrying. */

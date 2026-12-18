@@ -8,7 +8,6 @@
 		"start": "next start",
 		"auth:bootstrap-admin": "tsx scripts/bootstrap-admin.ts",
 		"db:clone:supabase": "bash scripts/clone-supabase-db.sh",
-		"db:cutover:order-columns": "tsx scripts/order-columns-cutover.ts",
 		"db:push": "drizzle-kit push",
 		"db:studio": "drizzle-kit studio",
 		"lint": "biome check src scripts *.config.ts",

@@ -6,7 +6,6 @@
  * A `DayKey` is a shop day as `YYYY-MM-DD`; a `MonthKey` is a shop month as `YYYY-MM`.
  */
 
-export const SHOP_TIME_ZONE = "Asia/Kolkata";
 const SHOP_OFFSET_MS = (5 * 60 + 30) * 60_000;
 const DAY_MS = 86_400_000;
 
@@ -26,7 +25,6 @@ export type ShopParts = {
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-/** The shop-time calendar fields of an instant. */
 export function shopParts(instant: Date): ShopParts {
 	const shifted = new Date(instant.getTime() + SHOP_OFFSET_MS);
 	return {
@@ -47,13 +45,11 @@ function toMonthKey(year: number, month: number): MonthKey {
 	return `${year}-${pad(month)}`;
 }
 
-/** The shop day an instant falls on. */
 export function dayKeyOf(instant: Date = new Date()): DayKey {
 	const { year, month, day } = shopParts(instant);
 	return toDayKey(year, month, day);
 }
 
-/** The shop month an instant or shop day falls in. */
 export function monthKeyOf(input: Date | DayKey = new Date()): MonthKey {
 	return typeof input === "string" ? input.slice(0, 7) : dayKeyOf(input).slice(0, 7);
 }
@@ -81,7 +77,6 @@ export function dayKeyParts(dayKey: DayKey): ShopParts {
 	return { year, month, day, weekday: new Date(Date.UTC(year, month - 1, day)).getUTCDay(), hour: 0, minute: 0 };
 }
 
-/** The instant a shop day starts. */
 export function dayStart(dayKey: DayKey): Date {
 	const { year, month, day } = dayKeyParts(dayKey);
 	return new Date(Date.UTC(year, month - 1, day) - SHOP_OFFSET_MS);
@@ -90,6 +85,14 @@ export function dayStart(dayKey: DayKey): Date {
 /** The instant a shop day ends (the next day's start). */
 export function dayEnd(dayKey: DayKey): Date {
 	return new Date(dayStart(dayKey).getTime() + DAY_MS);
+}
+
+/**
+ * A shop day is closed once it has ended. Analytics compile only closed days, and nothing may
+ * change a closed day's orders afterwards, so compiled reports stay true without recompiling.
+ */
+export function isClosedDay(day: DayKey, today: DayKey): boolean {
+	return day < today;
 }
 
 export function addDays(dayKey: DayKey, days: number): DayKey {
@@ -104,12 +107,10 @@ export function addMonths(monthKey: MonthKey, months: number): MonthKey {
 	return toMonthKey(Math.floor(index / 12), (index % 12) + 1);
 }
 
-/** The first shop day of a month. */
 export function monthFirstDay(monthKey: MonthKey): DayKey {
 	return `${monthKey}-01`;
 }
 
-/** The last shop day of a month. */
 export function monthLastDay(monthKey: MonthKey): DayKey {
 	return addDays(monthFirstDay(addMonths(monthKey, 1)), -1);
 }
@@ -121,7 +122,6 @@ export function daysBetween(first: DayKey, last: DayKey): DayKey[] {
 	return days;
 }
 
-/** The instant a shop month starts. */
 export function monthStart(monthKey: MonthKey): Date {
 	return dayStart(monthFirstDay(monthKey));
 }
@@ -141,7 +141,6 @@ export function analyticsDate(dayKey: DayKey): Date {
 	return new Date(Date.UTC(year, month - 1, day));
 }
 
-/** The shop day a `day` column value names. */
 export function dayKeyOfAnalyticsDate(date: Date): DayKey {
 	return date.toISOString().slice(0, 10);
 }

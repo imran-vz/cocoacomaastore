@@ -1,10 +1,11 @@
 import { z } from "zod";
 import type { Area } from "@/features/access/area";
+import { MAX_CANCELLATION_REASON_LENGTH } from "@/features/inventory/shapes";
 import type { OrderStatus } from "@/features/orders/sale";
 import type { ActionResult } from "@/lib/action-result";
 import { centsToDecimal, isDecimalAmount, toCents } from "@/lib/money";
 import { stripMarkup } from "@/lib/sanitize";
-import type { DayKey } from "@/lib/shop-calendar";
+import { type DayKey, isClosedDay } from "@/lib/shop-calendar";
 
 /** `orders.deliveryCost` is numeric(5,2). */
 export const MAX_DELIVERY_COST = 999.99;
@@ -17,21 +18,25 @@ export const MAX_ORDER_TOTAL_CENTS = 9_999_999_999;
 export const MAX_ORDER_LINE_QUANTITY = 99;
 const MAX_ORDER_LINES = 100;
 
-/** `inventory_audit_log.note` is varchar(500); a cancellation stores its reason there. */
-const MAX_AUDIT_NOTE_LENGTH = 500;
-const CANCELLATION_NOTE_PREFIX = "Order cancelled: ";
-export const MAX_ORDER_CANCELLATION_REASON_LENGTH = MAX_AUDIT_NOTE_LENGTH - CANCELLATION_NOTE_PREFIX.length;
+/** A line priced in rupees. */
+type PricedLine = { unitPrice: number; quantity: number };
+
+/** What a line costs in paise. */
+export function lineTotalCents(line: PricedLine): number {
+	return Math.round(line.unitPrice * 100) * line.quantity;
+}
+
+/** What the customer pays in paise: the lines, plus the delivery fee. */
+export function orderTotalCents(lines: readonly PricedLine[], deliveryCents: number): number {
+	return lines.reduce((sum, line) => sum + lineTotalCents(line), deliveryCents);
+}
 
 /** How an order without a customer name is shown. */
 export const WALK_IN_CUSTOMER = "Walk-in";
 
-export function cancellationNote(reason: string | undefined): string {
-	return reason ? `${CANCELLATION_NOTE_PREFIX}${reason}` : "Order cancelled - stock restored";
-}
-
-/** An order may be cancelled only on the shop day it was placed, so closed days' reports never change. */
+/** An order may be cancelled only until its shop day closes. */
 export function canCancelOn(day: DayKey, today: DayKey): boolean {
-	return day === today;
+	return !isClosedDay(day, today);
 }
 
 /** Every staff member works today's orders; only admins open other days. */
@@ -78,7 +83,7 @@ export type CreateOrderRequest = z.output<typeof createOrderSchema>;
 
 export const cancelOrderSchema = z.object({
 	orderId: z.number().int().positive(),
-	reason: z.string().trim().min(1).max(MAX_ORDER_CANCELLATION_REASON_LENGTH).optional(),
+	reason: z.string().trim().min(1).max(MAX_CANCELLATION_REASON_LENGTH).optional(),
 });
 
 /**
@@ -87,7 +92,6 @@ export const cancelOrderSchema = z.object({
  */
 export type CreateOrderAck = { orderId: number; day: DayKey; replayed: boolean };
 
-/** Cancels an order from the Orders page, with an optional reason. */
 export type CancelOrderHandler = (orderId: number, reason?: string) => Promise<ActionResult>;
 
 /**

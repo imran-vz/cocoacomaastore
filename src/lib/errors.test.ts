@@ -4,11 +4,15 @@ import { DatabaseUnavailableError, isDatabaseUnavailableError, UserFacingError, 
 const DATABASE_DOWN = new DatabaseUnavailableError().message;
 
 describe("isDatabaseUnavailableError", () => {
-	it("recognises connection failures by code or message anywhere in the cause chain", () => {
+	it("recognises connection failures by code anywhere in the cause chain", () => {
 		const refused = Object.assign(new Error("connect failed"), { code: "ECONNREFUSED" });
 		expect(isDatabaseUnavailableError(refused)).toBe(true);
 		expect(isDatabaseUnavailableError({ code: "57P01" })).toBe(true);
-		expect(isDatabaseUnavailableError(new Error("Connection terminated unexpectedly"))).toBe(true);
+		expect(
+			isDatabaseUnavailableError(Object.assign(new Error("write CONNECTION_CLOSED"), { code: "CONNECTION_CLOSED" })),
+		).toBe(true);
+		expect(isDatabaseUnavailableError({ code: "08006" })).toBe(true);
+		expect(isDatabaseUnavailableError({ code: "53300" })).toBe(true);
 		expect(
 			isDatabaseUnavailableError(new Error("query failed", { cause: new Error("outer", { cause: refused }) })),
 		).toBe(true);

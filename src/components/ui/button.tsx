@@ -60,7 +60,6 @@ export type ButtonProps = React.ComponentProps<"button"> & {
 	size?: "default" | "sm" | "lg" | "icon" | "icon-touch";
 	/** An action is running: sets `aria-busy` and keeps the colour while disabled. */
 	busy?: boolean;
-	/** A success or error flash. */
 	feedback?: ButtonFeedback;
 	/** Renders this element (e.g. a `Link`) with the button's look instead of a `<button>`. */
 	render?: React.ReactElement<{ className?: string }>;

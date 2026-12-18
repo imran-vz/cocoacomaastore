@@ -4,16 +4,17 @@ export const AREAS = ["admin", "manager"] as const;
 export type Area = (typeof AREAS)[number];
 
 /**
- * Better Auth stores staff roles as "admin" or "user" (its default role for new accounts),
- * so anyone who isn't an admin works in the manager area.
+ * The Better Auth role of each area. Managers keep Better Auth's default role for new accounts,
+ * "user", so anyone who isn't an admin works in the manager area.
  */
+export const ROLE = { admin: "admin", manager: "user" } as const satisfies Record<Area, string>;
+
 export function areaOf(role: string | null | undefined): Area {
-	return role === "admin" ? "admin" : "manager";
+	return role === ROLE.admin ? "admin" : "manager";
 }
 
-/** The Better Auth role that puts an account in `area`. */
-export function roleOf(area: Area): "admin" | "user" {
-	return area === "admin" ? "admin" : "user";
+export function roleOf(area: Area): (typeof ROLE)[Area] {
+	return ROLE[area];
 }
 
 export function homeOf(area: Area): `/${Area}` {

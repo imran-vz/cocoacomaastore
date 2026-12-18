@@ -97,7 +97,6 @@ type ModalFocusOptions = {
 	onEscape?: () => void;
 };
 
-/** Marks every sibling along the path from `container` up to `<body>` inert; returns an undo. */
 function inertOutside(container: HTMLElement): () => void {
 	const changed: HTMLElement[] = [];
 	let node: HTMLElement | null = container;

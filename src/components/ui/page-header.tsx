@@ -61,7 +61,6 @@ function PageHeaderAction({
 	label,
 	onClick,
 }: {
-	/** Icon component, e.g. `Plus` from lucide-react. */
 	icon: React.ComponentType<{ className?: string }>;
 	/** Sentence-case label ("Add dessert"): visible from md, the accessible name on phones. */
 	label: string;
@@ -78,7 +77,6 @@ function PageHeaderAction({
 	);
 }
 
-/** `PageHeader` while its page loads: the title, an optional description line and controls, one row under it. */
 function PageHeaderSkeleton({
 	titleWidth = "w-32",
 	description = false,
@@ -90,7 +88,6 @@ function PageHeaderSkeleton({
 	description?: boolean;
 	/** Quiet secondary controls (a `⋯` button). */
 	secondary?: boolean;
-	/** A `PageHeaderAction`. */
 	action?: boolean;
 	children?: React.ReactNode;
 }) {

@@ -1,7 +1,6 @@
 import type { ComboCatalog, ComboChoice, ComboWithDetails } from "@/features/catalog/queries";
 import { type ComboInput, comboInputSchema } from "@/features/catalog/schemas";
 
-/** What the combo form holds while it is being edited. */
 export type ComboFormValues = {
 	name: string;
 	baseDessertId: number | null;
@@ -25,7 +24,6 @@ export function toFormValues(combo: ComboWithDetails | null): ComboFormValues {
 	};
 }
 
-/** Names of the desserts `combo` uses that were removed from the catalog. */
 export function removedDesserts(combo: ComboWithDetails | null): string[] {
 	if (!combo) return [];
 	return [combo.baseDessert, ...combo.items.map(({ dessert }) => dessert)]

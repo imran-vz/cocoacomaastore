@@ -14,7 +14,7 @@ export const CacheTag = {
 	staffAccounts: "staff-accounts",
 } as const;
 
-export type CacheTagName = (typeof CacheTag)[keyof typeof CacheTag];
+type CacheTagName = (typeof CacheTag)[keyof typeof CacheTag];
 
 export const ALL_CACHE_TAGS: readonly CacheTagName[] = Object.values(CacheTag);
 

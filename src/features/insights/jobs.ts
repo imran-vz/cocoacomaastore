@@ -2,7 +2,7 @@ import { Effect, Layer } from "effect";
 import { CacheRevalidator } from "@/features/insights/cache-revalidator";
 import { recomputeDay, recomputeMonth } from "@/features/insights/compile";
 import { addDays, addMonths, type DayKey, dayKeyOf, daysBetween, monthKeyOf } from "@/lib/shop-calendar";
-import { Database } from "@/server/effect/services/db";
+import { Database } from "@/server/effect-database";
 
 /** Closed days the daily job rewrites, so the days of runs that were missed or failed are caught up. */
 const DAILY_REPAIR_DAYS = 7;

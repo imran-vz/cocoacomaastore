@@ -1,6 +1,5 @@
 import type { OrderView } from "@/features/orders/presentation";
 
-/** `2 × Name` on the left, the line amount on the right. */
 export function OrderLineItems({ order }: { order: OrderView }) {
 	return (
 		<ul className="space-y-2.5" aria-label={`Items in order ${order.orderLabel}`}>

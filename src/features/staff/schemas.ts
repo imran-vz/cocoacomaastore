@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { AREAS } from "@/features/access/area";
+import { AREAS, type Area } from "@/features/access/area";
 import { passwordSchema } from "@/features/access/password";
+
+export type StaffAccount = { id: string; name: string; email: string; area: Area; createdAt: string };
 
 /** A new staff account, from the Managers page or the first-administrator bootstrap. */
 export const newStaffAccountSchema = z.object({

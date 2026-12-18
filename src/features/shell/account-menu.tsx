@@ -8,7 +8,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdow
 import { FEEDBACK_MS } from "@/components/ui/feedback";
 import { useReactiveButton } from "@/components/ui/reactive-button";
 import { AREA_LABEL, LOGIN_PATH, type StaffUser } from "@/features/access/area";
-import { authRequest, signOut } from "@/features/access/auth-client";
+import { authClient, authRequest } from "@/features/access/auth-client";
 import { refreshAllData } from "@/features/shell/actions";
 import { accountLinksFor, isLinkActive, type NavLink } from "@/features/shell/routes";
 import { useRunAction } from "@/lib/action-result";
@@ -65,7 +65,7 @@ function useAccountActions() {
 
 	const logout = async () => {
 		const token = loggingOut.setLoading();
-		const outcome = await authRequest(signOut());
+		const outcome = await authRequest(authClient.signOut());
 		if (!outcome.ok) {
 			loggingOut.setError("Logout failed", { token });
 			return;

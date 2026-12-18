@@ -4,7 +4,7 @@ import type * as React from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegmentedLinks } from "@/components/ui/segmented-control";
 import { sectionViews } from "@/features/shell/routes";
-import { usePageTitle } from "@/features/shell/use-page-chrome";
+import { usePageInfo } from "@/features/shell/use-page-chrome";
 
 const INSIGHTS_VIEWS = sectionViews("admin", "insights");
 
@@ -15,7 +15,7 @@ const INSIGHTS_VIEWS = sectionViews("admin", "insights");
  * content column has room.
  */
 export function InsightsHeader({ children }: { children?: React.ReactNode }) {
-	const title = usePageTitle();
+	const { title } = usePageInfo();
 	return (
 		<PageHeader title={title}>
 			<div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center">

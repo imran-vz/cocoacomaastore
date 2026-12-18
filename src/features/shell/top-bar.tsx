@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment } from "react";
 
-import { BRAND_NAME, BrandLogo, BrandWordmark } from "@/components/ui/brand";
+import { BrandLogo, BrandWordmark } from "@/components/ui/brand";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -20,6 +20,7 @@ import { homeOf, type StaffUser } from "@/features/access/area";
 import { AccountMenu, UserAvatar } from "@/features/shell/account-menu";
 import { type Crumb, isLinkActive, type RouteInfo, routeInfo, tabsFor } from "@/features/shell/routes";
 import { usePageHeadingVisible, usePageScrolled } from "@/features/shell/use-page-chrome";
+import { BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 /**

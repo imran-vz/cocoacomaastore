@@ -34,7 +34,6 @@ export function createTaggedCache() {
 				},
 			updateTag: invalidate,
 			revalidateTag: invalidate,
-			revalidatePath: () => {},
 		},
 	};
 }

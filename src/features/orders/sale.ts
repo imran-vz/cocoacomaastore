@@ -14,7 +14,8 @@ export const ORDER_STATUS = {
 
 /**
  * Only completed orders are sales: they count towards revenue and items sold everywhere.
- * Deleted orders are never sales either; reads leave them out before this rule applies.
+ * Deleted orders are never sales either; every read leaves them out (`placedBetween`, `salesBetween`
+ * in `sales.ts`) before this rule applies.
  */
 export const SALE_STATUS = ORDER_STATUS.completed;
 

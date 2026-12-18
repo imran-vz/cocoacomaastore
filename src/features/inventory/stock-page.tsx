@@ -13,9 +13,9 @@ import { StockField, StockSaveBar, startingCountNote, UnlimitedStockRow } from "
 import { useStockCount } from "@/features/inventory/use-stock-count";
 import { useTodayInventory } from "@/features/inventory/use-today-inventory";
 import { sectionHref } from "@/features/shell/routes";
-import { usePageTitle } from "@/features/shell/use-page-chrome";
+import { usePageInfo } from "@/features/shell/use-page-chrome";
 import { formatDate, formatINR } from "@/lib/format";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
+import type { ServerSnapshot } from "@/lib/snapshot";
 import { useSeededQuery } from "@/lib/use-seeded-query";
 
 const CATALOG_HREF = sectionHref("manager", "catalog");
@@ -33,7 +33,7 @@ export function StockPage({
 	const desserts = catalog.filter((dessert) => dessert.enabled);
 	const inventory = useTodayInventory(use(initialInventory));
 	const stock = useStockCount(desserts, inventory);
-	const title = usePageTitle();
+	const { title } = usePageInfo();
 
 	const tracked = desserts.filter(isCounted);
 	const unlimited = desserts.filter((dessert) => !isCounted(dessert));

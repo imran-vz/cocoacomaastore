@@ -9,7 +9,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
+import type { ServerSnapshot } from "@/lib/snapshot";
 
 /** Puts the server's copy in the cache when the server read it after the cached copy was read. */
 export function seedFromServer<T>(queryClient: QueryClient, queryKey: QueryKey, snapshot: ServerSnapshot<T>) {

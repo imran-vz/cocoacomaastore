@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/features/shell/routes";
 import { listUpiAccounts } from "@/features/upi/queries";
 import { UpiAccountsPage } from "@/features/upi/upi-accounts-page";
-import { snapshot } from "@/lib/server-snapshot";
+import { snapshot } from "@/lib/snapshot";
 
 export const metadata: Metadata = pageMetadata("/admin/settings/upi");
 

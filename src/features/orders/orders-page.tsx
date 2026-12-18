@@ -14,14 +14,14 @@ import { OrderCancelAction } from "@/features/orders/order-cancel-action";
 import { ORDERS_SHOW_REVENUE } from "@/features/orders/presentation";
 import { RefreshOrdersButton } from "@/features/orders/refresh-orders-button";
 import { useDayOrders } from "@/features/orders/use-day-orders";
-import { usePageTitle } from "@/features/shell/use-page-chrome";
-import type { ServerSnapshot } from "@/lib/server-snapshot";
+import { usePageInfo } from "@/features/shell/use-page-chrome";
+import type { ServerSnapshot } from "@/lib/snapshot";
 
 export function OrdersPage({ area, initial }: { area: Area; initial: Promise<ServerSnapshot<DayOrders>> }) {
 	const showRevenue = ORDERS_SHOW_REVENUE[area];
 	const { day, setDay, today, screen, isRefreshing, refresh, cancel } = useDayOrders(area, use(initial));
 	const [targetOrderId] = useQueryState(ORDER_ID_PARAM, parseAsInteger);
-	const title = usePageTitle();
+	const { title } = usePageInfo();
 	return (
 		<div>
 			<PageHeader title={title} action={<RefreshOrdersButton onRefresh={refresh} busy={isRefreshing} />}>

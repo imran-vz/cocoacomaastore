@@ -4,9 +4,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { routeInfo } from "@/features/shell/routes";
 
-/** The title of the screen being shown, for its page header (from the route map). */
-export function usePageTitle(): string {
-	return routeInfo(usePathname()).title;
+/** The title and description of the screen being shown, for its page header (from the route map). */
+export function usePageInfo(): { title: string; description?: string } {
+	const { title, description } = routeInfo(usePathname());
+	return { title, description };
 }
 
 /** The bottom edge of whichever shell bar is showing (the top bar below md, the admin header from md). */

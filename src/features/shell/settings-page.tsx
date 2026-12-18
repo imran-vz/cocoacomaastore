@@ -59,7 +59,6 @@ export function SettingsPage({ user }: { user: StaffUser }) {
 	);
 }
 
-/** Settings: header, the store pages, the account row and the password card. */
 export function SettingsSkeleton({ area }: { area: Area }) {
 	const storeRows = settingsHub(area).pages.length;
 	return (
